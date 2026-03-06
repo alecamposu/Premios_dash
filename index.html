@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard · Conductores 2025</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#05050d;--surface:#0c0c1a;--card:#10101e;--card2:#13132a;
+  --border:#1c1c38;--border2:#242448;
+  --text:#eeeef8;--muted:#5a5a8a;--soft:#8888b0;
+  --g:#00e5a0;--v:#7c6af7;--a:#ffc043;--r:#ff5b7a;
+  --c:#00c8ff;--p:#b08aff;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;font-size:14px;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(ellipse 80% 50% at 20% 10%,rgba(0,200,255,.04) 0%,transparent 60%),
+             radial-gradient(ellipse 60% 40% at 80% 80%,rgba(124,106,247,.05) 0%,transparent 60%),
+             linear-gradient(rgba(0,200,255,.018) 1px,transparent 1px),
+             linear-gradient(90deg,rgba(0,200,255,.018) 1px,transparent 1px);
+  background-size:auto,auto,48px 48px,48px 48px}
+.page{max-width:1380px;margin:0 auto;padding:32px 24px;position:relative;z-index:1}
+
+/* Header */
+.header{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:16px;padding-bottom:28px;border-bottom:1px solid var(--border);margin-bottom:28px}
+.header h1{font-size:26px;font-weight:800;letter-spacing:-.8px;background:linear-gradient(135deg,#eeeef8 0%,#00c8ff 60%,#00e5a0 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.header p{color:var(--muted);font-size:13px;margin-top:4px}
+.pills{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.pill{padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;font-family:'JetBrains Mono',monospace;letter-spacing:.3px;text-transform:uppercase}
+.pg{background:rgba(0,229,160,.12);color:var(--g);border:1px solid rgba(0,229,160,.2)}
+.pv{background:rgba(124,106,247,.12);color:var(--v);border:1px solid rgba(124,106,247,.2)}
+.pa{background:rgba(255,192,67,.12);color:var(--a);border:1px solid rgba(255,192,67,.2)}
+.pr{background:rgba(255,91,122,.12);color:var(--r);border:1px solid rgba(255,91,122,.2)}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:24px}
+@media(max-width:1100px){.kpis{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,1fr)}}
+.kpi{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px 16px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--border2)}
+.kpi::after{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:14px 14px 0 0}
+.kpi.kg::after{background:linear-gradient(90deg,var(--g),transparent)}
+.kpi.kv::after{background:linear-gradient(90deg,var(--v),transparent)}
+.kpi.ka::after{background:linear-gradient(90deg,var(--a),transparent)}
+.kpi.kc::after{background:linear-gradient(90deg,var(--c),transparent)}
+.kpi.kp::after{background:linear-gradient(90deg,var(--p),transparent)}
+.kpi.kr::after{background:linear-gradient(90deg,var(--r),transparent)}
+.kpi-lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:1px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:10px}
+.kpi-val{font-size:30px;font-weight:800;line-height:1;letter-spacing:-1px}
+.cv-g{color:var(--g)}.cv-v{color:var(--v)}.cv-a{color:var(--a)}.cv-c{color:var(--c)}.cv-p{color:var(--p)}.cv-r{color:var(--r)}
+.kpi-sub{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.4}
+.kpi-sub b{color:var(--soft)}
+
+/* Tabs */
+.tabbar{display:flex;gap:2px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:3px;width:fit-content;margin-bottom:22px;flex-wrap:wrap}
+.tab-btn{padding:8px 16px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:'Outfit',sans-serif}
+.tab-btn.on{background:var(--card2);color:var(--text);border:1px solid var(--border2)}
+.tab-pane{display:none}.tab-pane.on{display:block}
+
+/* Cards / grid */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:14px}
+@media(max-width:900px){.g2,.g3{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;transition:border-color .2s}
+.card:hover{border-color:var(--border2)}
+.card.sp2{grid-column:1/-1}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:18px;flex-wrap:wrap;gap:8px}
+.ct{font-size:13px;font-weight:700}
+.cs{font-size:11px;color:var(--muted);margin-top:3px}
+.leg{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.li{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--soft)}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+canvas{max-height:260px}
+
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.chip{padding:4px 12px;border-radius:20px;font-size:11px;font-family:'JetBrains Mono',monospace;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--muted);transition:all .15s;white-space:nowrap}
+.chip:hover{border-color:var(--c);color:var(--c)}
+.chip.on{background:rgba(0,200,255,.12);border-color:var(--c);color:var(--c)}
+
+/* Alert */
+.alert{background:rgba(255,192,67,.07);border:1px solid rgba(255,192,67,.2);border-radius:10px;padding:11px 16px;font-size:12px;color:var(--muted);margin-bottom:16px;display:flex;gap:8px}
+.alert strong{color:var(--a)}
+
+/* Insights */
+.ibox{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:14px}
+.ins{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;display:flex;gap:12px}
+.ins-ic{font-size:22px;flex-shrink:0}
+.ins h4{font-size:13px;font-weight:700;margin-bottom:5px}
+.ins p{font-size:12px;color:var(--muted);line-height:1.6}
+.ins p strong{color:var(--c);font-weight:600}
+
+/* Heatmap cohort */
+.cht{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px}
+.cht th{color:var(--muted);text-align:center;padding:6px 4px;border-bottom:1px solid var(--border);font-size:10px;font-weight:500;white-space:nowrap}
+.cht th:first-child{text-align:left;padding-left:8px;min-width:110px}
+.cht th:nth-child(2){text-align:right;padding-right:8px;min-width:60px}
+.cht td{text-align:center;padding:4px 3px;border-bottom:1px solid rgba(255,255,255,.02)}
+.cht td:first-child{text-align:left;padding-left:8px;color:var(--soft);font-size:10px}
+.cht td:nth-child(2){text-align:right;padding-right:8px;color:var(--muted);font-size:10px}
+.hcl{display:inline-block;width:100%;padding:3px 2px;border-radius:4px;font-size:10px;font-weight:600}
+
+/* Score heatmap */
+.htable{width:100%;border-collapse:collapse;font-family:'JetBrains Mono',monospace;font-size:11px}
+.htable th{color:var(--muted);text-align:center;padding:6px 3px;border-bottom:1px solid var(--border);font-size:10px;white-space:nowrap}
+.htable th:first-child{text-align:left;padding-left:6px;min-width:160px}
+.htable td{text-align:center;padding:4px 2px;border-bottom:1px solid rgba(255,255,255,.02)}
+.htable td:first-child{text-align:left;padding-left:6px;color:var(--soft);font-size:10px;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* Timeline */
+.tlwrap{overflow-x:auto;padding-bottom:8px}
+.tl{display:flex;min-width:700px;margin-top:20px;position:relative}
+.tm{flex:1;position:relative;text-align:center;min-width:58px}
+.tln{position:absolute;top:16px;left:50%;right:-50%;height:2px;background:var(--border);z-index:0}
+.tn{width:34px;height:34px;border-radius:50%;border:2px solid;display:flex;align-items:center;justify-content:center;font-size:11px;margin:0 auto;position:relative;z-index:1;cursor:pointer;transition:transform .15s,box-shadow .15s;background:var(--card)}
+.tn:hover{transform:scale(1.2);box-shadow:0 0 12px rgba(0,200,255,.3)}
+.tlb{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--muted);margin-top:8px;text-transform:uppercase}
+.tsc{font-size:13px;font-weight:800;margin-top:4px}
+.tdt{font-size:10px;font-family:'JetBrains Mono',monospace}
+.dp{color:var(--g)}.dn{color:var(--r)}
+
+/* Sub-tabs for nested sections */
+.stab-bar{display:flex;gap:2px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:8px;padding:3px;width:fit-content;margin-bottom:16px}
+.stab-btn{padding:6px 14px;border-radius:5px;font-size:11px;font-weight:600;cursor:pointer;border:none;background:transparent;color:var(--muted);transition:all .15s;font-family:'Outfit',sans-serif}
+.stab-btn.on{background:var(--card2);color:var(--text);border:1px solid var(--border2)}
+.stab-pane{display:none}.stab-pane.on{display:block}
+
+/* Cohort heatmap legend */
+.cohort-legend{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--muted);font-family:'JetBrains Mono',monospace;margin-bottom:12px}
+.cohort-legend-bar{width:160px;height:10px;border-radius:3px;background:linear-gradient(90deg,rgba(255,91,122,.5) 0%,rgba(255,192,67,.5) 50%,rgba(0,229,160,.6) 100%)}
+
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:11px;font-family:'JetBrains Mono',monospace;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header class="header">
+  <div>
+    <h1>Premio Analytics · Conductores 2025</h1>
+    <p>28 empresas objetivo · 12 meses · Fuente: GrowthReport + Análisis de canjeo de premios</p>
+  </div>
+  <div class="pills">
+    <span class="pill pg">🏆 Canjeó este mes</span>
+    <span class="pill pv">— Sin Premio</span>
+    <span class="pill pa">◆ Alguna vez</span>
+    <span class="pill pr">◇ Nunca</span>
+  </div>
+</header>
+
+<div class="kpis">
+  <div class="kpi kc"><div class="kpi-lbl">Pico conductores</div><div class="kpi-val cv-c">2,075</div><div class="kpi-sub">Octubre 2025</div></div>
+  <div class="kpi kg"><div class="kpi-lbl">Score con premio</div><div class="kpi-val cv-g">73.3</div><div class="kpi-sub"><b>+2.3 pts</b> vs sin premio</div></div>
+  <div class="kpi kv"><div class="kpi-lbl">Score sin premio</div><div class="kpi-val cv-v">71.0</div><div class="kpi-sub">Promedio anual</div></div>
+  <div class="kpi ka"><div class="kpi-lbl">Score "alguna vez"</div><div class="kpi-val cv-a">73.9</div><div class="kpi-sub">vs <b>70.2</b> nunca canjeó</div></div>
+  <div class="kpi kg"><div class="kpi-lbl">Retención con premio</div><div class="kpi-val cv-g">94.6%</div><div class="kpi-sub">vs <b>55.1%</b> sin · +39.5 pp</div></div>
+  <div class="kpi kp"><div class="kpi-lbl">Total únicos premio</div><div class="kpi-val cv-p">1,029</div><div class="kpi-sub">Conductores únicos 2025</div></div>
+</div>
+
+<div class="tabbar">
+  <button class="tab-btn on"  onclick="tab('cohort')">Cohort &amp; Score</button>
+  <button class="tab-btn"     onclick="tab('retencion')">Retención</button>
+  <button class="tab-btn"     onclick="tab('empresas')">Por Empresa</button>
+  <button class="tab-btn"     onclick="tab('heatmap')">Heatmap</button>
+  <button class="tab-btn"     onclick="tab('timeline')">Línea de Tiempo</button>
+</div>
+
+<!-- ═══════════════ TAB COHORT ═══════════════ -->
+<div id="pane-cohort" class="tab-pane on">
+  <div class="alert"><strong>⚠ Nota:</strong>&nbsp;Enero no tiene ID de operador en la hoja de premios — los premios no pudieron vincularse. Julio muestra scores bajos por cambio de metodología.</div>
+
+  <div class="stab-bar">
+    <button class="stab-btn on" onclick="stab('cohort','score')">Score Mensual</button>
+    <button class="stab-btn"    onclick="stab('cohort','cohortview')">Vista de Cohort</button>
+  </div>
+
+  <!-- Sub: Score Mensual -->
+  <div id="cohort-score" class="stab-pane on">
+    <div class="g2">
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Score mensual · Premio vs Sin Premio</div><div class="cs">Conductores que canjearon ese mes vs los que no</div></div>
+          <div class="leg"><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div><div class="li"><div class="dot" style="background:var(--v)"></div>Sin Premio</div></div>
+        </div>
+        <canvas id="cScorePvNP"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Cohort: Alguna Vez vs Nunca Canjeó</div><div class="cs">Score durante todo el año según historial</div></div>
+          <div class="leg"><div class="li"><div class="dot" style="background:var(--a)"></div>Alguna vez</div><div class="li"><div class="dot" style="background:var(--r)"></div>Nunca</div></div>
+        </div>
+        <canvas id="cEverNever"></canvas>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="card">
+        <div class="ch"><div><div class="ct">Brecha de Score (Premio − Sin Premio)</div><div class="cs">Diferencia en puntos cada mes</div></div></div>
+        <canvas id="cGap"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Volumen mensual de conductores</div><div class="cs">Total en 28 empresas vs con premio</div></div>
+          <div class="leg"><div class="li"><div class="dot" style="background:var(--p)"></div>Total</div><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div></div>
+        </div>
+        <canvas id="cVolume"></canvas>
+      </div>
+    </div>
+    <div class="ibox">
+      <div class="ins"><div class="ins-ic">📈</div><div><h4>Premio eleva el score</h4><p>Los conductores que canjearon ese mes promedian <strong>+2.3 pts</strong> más de score. Mayor brecha: Febrero <strong>+4.3 pts</strong>, Julio <strong>+4.9 pts</strong>.</p></div></div>
+      <div class="ins"><div class="ins-ic">🏅</div><div><h4>Cohort "alguna vez" lidera todo el año</h4><p>Quienes canjearon en algún momento mantienen <strong>+3.7 pts más</strong> durante todos los meses, incluso sin canjear ese mes.</p></div></div>
+      <div class="ins"><div class="ins-ic">📊</div><div><h4>Crecimiento de 8× en la base</h4><p>De <strong>259 conductores en enero</strong> a más de 2,000 en octubre — onboarding acelerado en las empresas con entrada 2025.</p></div></div>
+      <div class="ins"><div class="ins-ic">🔒</div><div><h4>Premio = mayor permanencia</h4><p>Retención con premio: <strong>94.6%</strong> vs 55.1% sin premio — diferencia de <strong>+39.5 pp</strong>.</p></div></div>
+    </div>
+  </div>
+
+  <!-- Sub: Vista de Cohort -->
+  <div id="cohort-cohortview" class="stab-pane">
+    <div class="g2">
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Retención por Cohort de Entrada</div><div class="cs">% del cohort que sigue activo en cada mes posterior (M+0 = mes de entrada)</div></div>
+          <div class="leg" id="cohortRetLeg"></div>
+        </div>
+        <canvas id="cCohortRet" style="max-height:300px"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Score por Cohort de Entrada</div><div class="cs">Score promedio del cohort en cada mes posterior a su entrada</div></div>
+          <div class="leg" id="cohortScLeg"></div>
+        </div>
+        <canvas id="cCohortSc" style="max-height:300px"></canvas>
+      </div>
+    </div>
+    <div class="card sp2" style="margin-bottom:14px">
+      <div class="ch"><div><div class="ct">Heatmap de Retención por Cohort</div><div class="cs">Filas = mes de entrada · Columnas = mes offset · Verde = alta retención · Rojo = baja</div></div></div>
+      <div class="cohort-legend">
+        <span>0%</span><div class="cohort-legend-bar"></div><span>100%</span>
+        <span style="margin-left:16px;color:var(--border2)">|</span>
+        <span style="margin-left:8px">— = sin datos</span>
+      </div>
+      <div style="overflow-x:auto"><table class="cht" id="cohortHeatRet"></table></div>
+    </div>
+    <div class="card sp2" style="margin-bottom:14px">
+      <div class="ch"><div><div class="ct">Heatmap de Score por Cohort</div><div class="cs">Filas = mes de entrada · Columnas = mes offset · Verde = score alto · Rojo = score bajo</div></div></div>
+      <div class="cohort-legend">
+        <span>50</span><div class="cohort-legend-bar"></div><span>85</span>
+        <span style="margin-left:16px;color:var(--border2)">|</span>
+        <span style="margin-left:8px">— = sin datos</span>
+      </div>
+      <div style="overflow-x:auto"><table class="cht" id="cohortHeatScore"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB RETENCIÓN ═══════════════ -->
+<div id="pane-retencion" class="tab-pane">
+  <div class="g2">
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">Retención mensual · Premio vs Sin Premio</div><div class="cs">% conductores activos (meses con dato disponible)</div></div>
+        <div class="leg"><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div><div class="li"><div class="dot" style="background:var(--v)"></div>Sin Premio</div><div class="li"><div class="dot" style="background:var(--c)"></div>Todos</div></div>
+      </div>
+      <canvas id="cRet"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch"><div><div class="ct">Brecha de Retención (Premio − Sin Premio)</div><div class="cs">Diferencia en puntos porcentuales</div></div></div>
+      <canvas id="cRetGap"></canvas>
+    </div>
+  </div>
+  <div class="ibox">
+    <div class="ins"><div class="ins-ic">🔑</div><div><h4>100% retención primeros meses</h4><p>Feb, Mar y Abr: conductores con premio tuvieron <strong>100% de retención</strong> vs 44–65% sin premio. El premio actúa como ancla en onboarding.</p></div></div>
+    <div class="ins"><div class="ins-ic">📉</div><div><h4>Mayor brecha en agosto</h4><p>Premio=<strong>99.2%</strong> vs sin premio=<strong>31.3%</strong> — diferencia de <strong>+67.9 pp</strong>. Coincide con el mayor pico de conductores nuevos.</p></div></div>
+    <div class="ins"><div class="ins-ic">📆</div><div><h4>Meses sin dato de retención</h4><p>Junio, Julio y Septiembre no tienen columna "User Retention" en el GrowthReport.</p></div></div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB EMPRESAS ═══════════════ -->
+<div id="pane-empresas" class="tab-pane">
+  <div class="card" style="margin-bottom:14px">
+    <div class="ch"><div><div class="ct">Seleccionar empresa</div><div class="cs">28 empresas objetivo</div></div></div>
+    <div class="chips" id="chipGrid"></div>
+  </div>
+
+  <div class="stab-bar">
+    <button class="stab-btn on" onclick="stab('emp','empscores')">Score &amp; Volumen</button>
+    <button class="stab-btn"    onclick="stab('emp','empcohort')">Vista de Cohort</button>
+  </div>
+
+  <!-- Sub: Score & Volumen -->
+  <div id="emp-empscores" class="stab-pane on">
+    <div class="g2">
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct" id="empTitle">— Selecciona una empresa</div><div class="cs">Score mensual: con y sin premio</div></div>
+          <div class="leg"><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div><div class="li"><div class="dot" style="background:var(--v)"></div>Sin Premio</div><div class="li"><div class="dot" style="background:var(--c)"></div>Total</div></div>
+        </div>
+        <canvas id="cEmpScore"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Conductores y Premios</div><div class="cs">Total activos vs únicos que canjearon premio</div></div>
+          <div class="leg"><div class="li"><div class="dot" style="background:var(--p)"></div>Total</div><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div></div>
+        </div>
+        <canvas id="cEmpVol"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sub: Cohort por empresa -->
+  <div id="emp-empcohort" class="stab-pane">
+    <div class="g2">
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct" id="empCohortTitle">— Selecciona una empresa</div><div class="cs">% del cohort activo en cada mes posterior a su entrada</div></div>
+          <div class="leg" id="empCohortRetLeg"></div>
+        </div>
+        <canvas id="cEmpCohortRet" style="max-height:300px"></canvas>
+      </div>
+      <div class="card">
+        <div class="ch">
+          <div><div class="ct">Score por Cohort · Empresa</div><div class="cs">Score promedio del cohort en meses posteriores</div></div>
+          <div class="leg" id="empCohortScLeg"></div>
+        </div>
+        <canvas id="cEmpCohortSc" style="max-height:300px"></canvas>
+      </div>
+    </div>
+    <div class="card sp2" style="margin-bottom:14px">
+      <div class="ch"><div><div class="ct">Heatmap de Retención por Cohort · Empresa</div><div class="cs">Filas = mes de entrada · Columnas = M+0, M+1 … · Verde = alta retención</div></div></div>
+      <div class="cohort-legend">
+        <span>0%</span><div class="cohort-legend-bar"></div><span>100%</span>
+        <span style="margin-left:16px;color:var(--border2)">|</span>
+        <span style="margin-left:8px">— = sin datos</span>
+      </div>
+      <div style="overflow-x:auto"><table class="cht" id="empCohortHeat"></table></div>
+    </div>
+    <div class="card sp2" style="margin-bottom:14px">
+      <div class="ch"><div><div class="ct">Heatmap de Score por Cohort · Empresa</div><div class="cs">Filas = mes de entrada · Columnas = M+0, M+1 … · Verde = score alto · Rojo = score bajo</div></div></div>
+      <div class="cohort-legend">
+        <span>50</span><div class="cohort-legend-bar"></div><span>85</span>
+        <span style="margin-left:16px;color:var(--border2)">|</span>
+        <span style="margin-left:8px">— = sin datos</span>
+      </div>
+      <div style="overflow-x:auto"><table class="cht" id="empCohortHeatScore"></table></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB HEATMAP ═══════════════ -->
+<div id="pane-heatmap" class="tab-pane">
+  <div class="card" style="margin-bottom:14px">
+    <div class="ch"><div><div class="ct">Heatmap de Score por Empresa y Mes</div><div class="cs">Verde = score alto · Rojo = score bajo</div></div></div>
+    <div style="overflow-x:auto"><table class="htable" id="heatmapTbl"></table></div>
+  </div>
+  <div class="card">
+    <div class="ch"><div><div class="ct">Premios canjeados por empresa (conductores únicos acumulados)</div><div class="cs">Total 2025</div></div></div>
+    <canvas id="cPremioBar" style="max-height:320px"></canvas>
+  </div>
+</div>
+
+<!-- ═══════════════ TAB TIMELINE ═══════════════ -->
+<div id="pane-timeline" class="tab-pane">
+  <div class="card" style="margin-bottom:14px">
+    <div class="ch"><div><div class="ct">Línea de Tiempo · Score Promedio 2025</div><div class="cs">🏆 = mes con premios · color = nivel de score</div></div></div>
+    <div class="tlwrap"><div class="tl" id="timelineEl"></div></div>
+  </div>
+  <div class="g2">
+    <div class="card">
+      <div class="ch"><div><div class="ct">Conductores únicos con premio por mes</div><div class="cs">Fuente: Análisis de canjeo de premios</div></div></div>
+      <canvas id="cPremioMes"></canvas>
+    </div>
+    <div class="card">
+      <div class="ch">
+        <div><div class="ct">Variación MoM del Score</div><div class="cs">Cambio % mes a mes</div></div>
+        <div class="leg"><div class="li"><div class="dot" style="background:var(--g)"></div>Con Premio</div><div class="li"><div class="dot" style="background:var(--v)"></div>Sin Premio</div></div>
+      </div>
+      <canvas id="cMoM"></canvas>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span>Premio Analytics · Airbag Tech · 2025</span>
+  <span>28 empresas (24 onboarding 2025 + 4 excepciones) · GrowthReport + Análisis de canjeo</span>
+</footer>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────
+const MS  = [{"mes": "Enero", "n_total": 259, "n_premio": 0, "avg_score_all": 75.2, "avg_score_premio": null, "avg_score_no_premio": 75.2, "avg_score_ever": 75.5, "avg_score_never": 74.4, "retention_all": 76.6, "retention_premio": null, "retention_no_premio": 76.6}, {"mes": "Febrero", "n_total": 340, "n_premio": 18, "avg_score_all": 75.3, "avg_score_premio": 79.3, "avg_score_no_premio": 75.0, "avg_score_ever": 76.9, "avg_score_never": 72.4, "retention_all": 67.5, "retention_premio": 100.0, "retention_no_premio": 65.3}, {"mes": "Marzo", "n_total": 622, "n_premio": 33, "avg_score_all": 74.9, "avg_score_premio": 75.3, "avg_score_no_premio": 74.9, "avg_score_ever": 76.4, "avg_score_never": 72.4, "retention_all": 72.6, "retention_premio": 100.0, "retention_no_premio": 69.3}, {"mes": "Abril", "n_total": 830, "n_premio": 44, "avg_score_all": 75.7, "avg_score_premio": 76.8, "avg_score_no_premio": 75.5, "avg_score_ever": 77.0, "avg_score_never": 73.7, "retention_all": 49.2, "retention_premio": 100.0, "retention_no_premio": 44.4}, {"mes": "Mayo", "n_total": 867, "n_premio": 40, "avg_score_all": 74.5, "avg_score_premio": 74.1, "avg_score_no_premio": 74.5, "avg_score_ever": 76.1, "avg_score_never": 72.5, "retention_all": 54.3, "retention_premio": 97.5, "retention_no_premio": 51.6}, {"mes": "Junio", "n_total": 904, "n_premio": 49, "avg_score_all": 74.4, "avg_score_premio": 75.4, "avg_score_no_premio": 74.3, "avg_score_ever": 75.4, "avg_score_never": 73.1, "retention_all": null, "retention_premio": null, "retention_no_premio": null}, {"mes": "Julio", "n_total": 1583, "n_premio": 96, "avg_score_all": 66.4, "avg_score_premio": 70.4, "avg_score_no_premio": 65.5, "avg_score_ever": 69.1, "avg_score_never": 61.7, "retention_all": null, "retention_premio": null, "retention_no_premio": null}, {"mes": "Agosto", "n_total": 1961, "n_premio": 126, "avg_score_all": 70.5, "avg_score_premio": 72.7, "avg_score_no_premio": 70.1, "avg_score_ever": 72.0, "avg_score_never": 69.0, "retention_all": 35.7, "retention_premio": 99.2, "retention_no_premio": 31.3}, {"mes": "Septiembre", "n_total": 1991, "n_premio": 91, "avg_score_all": 70.8, "avg_score_premio": 72.2, "avg_score_no_premio": 70.7, "avg_score_ever": 72.2, "avg_score_never": 69.6, "retention_all": null, "retention_premio": null, "retention_no_premio": null}, {"mes": "Octubre", "n_total": 2075, "n_premio": 111, "avg_score_all": 71.1, "avg_score_premio": 71.5, "avg_score_no_premio": 71.1, "avg_score_ever": 72.2, "avg_score_never": 70.0, "retention_all": 63.6, "retention_premio": 95.5, "retention_no_premio": 60.8}, {"mes": "Noviembre", "n_total": 2022, "n_premio": 182, "avg_score_all": 69.6, "avg_score_premio": 71.2, "avg_score_no_premio": 69.3, "avg_score_ever": 70.8, "avg_score_never": 68.5, "retention_all": 61.5, "retention_premio": 86.3, "retention_no_premio": 57.6}, {"mes": "Diciembre", "n_total": 2037, "n_premio": 166, "avg_score_all": 69.7, "avg_score_premio": 71.6, "avg_score_no_premio": 69.3, "avg_score_ever": 70.8, "avg_score_never": 68.6, "retention_all": 59.5, "retention_premio": 89.2, "retention_no_premio": 55.3}];
+const CM  = {"AMHER (Cacesa)": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 14, "n_premio": 0, "avg_score": 64.9, "avg_score_premio": null, "avg_score_no_premio": 64.9, "retention": 0.0}, {"mes": "Mayo", "n": 14, "n_premio": 3, "avg_score": 69.5, "avg_score_premio": 70.7, "avg_score_no_premio": 69.2, "retention": 92.9}, {"mes": "Junio", "n": 13, "n_premio": 4, "avg_score": 70.5, "avg_score_premio": 74.6, "avg_score_no_premio": 68.7, "retention": null}, {"mes": "Julio", "n": 13, "n_premio": 5, "avg_score": 63.8, "avg_score_premio": 67.6, "avg_score_no_premio": 61.4, "retention": null}, {"mes": "Agosto", "n": 13, "n_premio": 2, "avg_score": 68.1, "avg_score_premio": 64.8, "avg_score_no_premio": 68.8, "retention": 92.3}, {"mes": "Septiembre", "n": 13, "n_premio": 7, "avg_score": 65.9, "avg_score_premio": 67.8, "avg_score_no_premio": 63.6, "retention": null}, {"mes": "Octubre", "n": 13, "n_premio": 4, "avg_score": 66.7, "avg_score_premio": 73.4, "avg_score_no_premio": 63.8, "retention": 92.3}, {"mes": "Noviembre", "n": 13, "n_premio": 3, "avg_score": 65.6, "avg_score_premio": 71.0, "avg_score_no_premio": 64.0, "retention": 92.3}, {"mes": "Diciembre", "n": 12, "n_premio": 5, "avg_score": 69.0, "avg_score_premio": 63.3, "avg_score_no_premio": 71.8, "retention": 75.0}], "Abordo Transporte Empresarial": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 109, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 111, "n_premio": 0, "avg_score": 64.7, "avg_score_premio": null, "avg_score_no_premio": 64.7, "retention": 18.9}, {"mes": "Septiembre", "n": 116, "n_premio": 5, "avg_score": 67.1, "avg_score_premio": 64.2, "avg_score_no_premio": 67.4, "retention": null}, {"mes": "Octubre", "n": 110, "n_premio": 4, "avg_score": 67.7, "avg_score_premio": 62.6, "avg_score_no_premio": 68.1, "retention": 72.4}, {"mes": "Noviembre", "n": 113, "n_premio": 14, "avg_score": 67.4, "avg_score_premio": 65.8, "avg_score_no_premio": 68.0, "retention": 62.5}, {"mes": "Diciembre", "n": 111, "n_premio": 6, "avg_score": 65.8, "avg_score_premio": 67.5, "avg_score_no_premio": 65.7, "retention": 51.9}], "Comunilab": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 3, "n_premio": 0, "avg_score": 53.5, "avg_score_premio": null, "avg_score_no_premio": 53.5, "retention": 0.0}, {"mes": "Junio", "n": 3, "n_premio": 0, "avg_score": 57.4, "avg_score_premio": null, "avg_score_no_premio": 57.4, "retention": null}, {"mes": "Julio", "n": 3, "n_premio": 0, "avg_score": 66.3, "avg_score_premio": null, "avg_score_no_premio": 66.3, "retention": null}, {"mes": "Agosto", "n": 3, "n_premio": 2, "avg_score": 66.6, "avg_score_premio": 65.8, "avg_score_no_premio": 68.3, "retention": 100.0}, {"mes": "Septiembre", "n": 3, "n_premio": 0, "avg_score": 66.2, "avg_score_premio": null, "avg_score_no_premio": 66.2, "retention": null}, {"mes": "Octubre", "n": 3, "n_premio": 0, "avg_score": 69.2, "avg_score_premio": null, "avg_score_no_premio": 69.2, "retention": 100.0}, {"mes": "Noviembre", "n": 2, "n_premio": 1, "avg_score": 69.5, "avg_score_premio": 71.0, "avg_score_no_premio": 68.0, "retention": 50.0}, {"mes": "Diciembre", "n": 3, "n_premio": 1, "avg_score": 67.7, "avg_score_premio": 73.0, "avg_score_no_premio": 65.0, "retention": 100.0}], "Control Servicios Tacticos Integrales": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 6, "n_premio": 0, "avg_score": 62.3, "avg_score_premio": null, "avg_score_no_premio": 62.3, "retention": 0.0}, {"mes": "Junio", "n": 6, "n_premio": 0, "avg_score": 68.1, "avg_score_premio": null, "avg_score_no_premio": 68.1, "retention": null}, {"mes": "Julio", "n": 6, "n_premio": 0, "avg_score": 63.1, "avg_score_premio": null, "avg_score_no_premio": 63.1, "retention": null}, {"mes": "Agosto", "n": 5, "n_premio": 2, "avg_score": 53.7, "avg_score_premio": 52.0, "avg_score_no_premio": 54.8, "retention": 80.0}, {"mes": "Septiembre", "n": 5, "n_premio": 0, "avg_score": 56.9, "avg_score_premio": null, "avg_score_no_premio": 56.9, "retention": null}, {"mes": "Octubre", "n": 5, "n_premio": 0, "avg_score": 60.3, "avg_score_premio": null, "avg_score_no_premio": 60.3, "retention": 80.0}, {"mes": "Noviembre", "n": 5, "n_premio": 0, "avg_score": 63.4, "avg_score_premio": null, "avg_score_no_premio": 63.4, "retention": 100.0}, {"mes": "Diciembre", "n": 5, "n_premio": 1, "avg_score": 67.0, "avg_score_premio": 66.0, "avg_score_no_premio": 67.2, "retention": 100.0}], "Difarmer": [{"mes": "Enero", "n": 10, "n_premio": 0, "avg_score": 66.4, "avg_score_premio": null, "avg_score_no_premio": 66.4, "retention": 0.0}, {"mes": "Febrero", "n": 42, "n_premio": 0, "avg_score": 66.6, "avg_score_premio": null, "avg_score_no_premio": 66.6, "retention": 17.5}, {"mes": "Marzo", "n": 42, "n_premio": 0, "avg_score": 67.0, "avg_score_premio": null, "avg_score_no_premio": 67.0, "retention": 59.5}, {"mes": "Abril", "n": 39, "n_premio": 0, "avg_score": 66.5, "avg_score_premio": null, "avg_score_no_premio": 66.5, "retention": 92.3}, {"mes": "Mayo", "n": 42, "n_premio": 0, "avg_score": 64.6, "avg_score_premio": null, "avg_score_no_premio": 64.6, "retention": 90.5}, {"mes": "Junio", "n": 42, "n_premio": 0, "avg_score": 64.4, "avg_score_premio": null, "avg_score_no_premio": 64.4, "retention": null}, {"mes": "Julio", "n": 39, "n_premio": 0, "avg_score": 61.6, "avg_score_premio": null, "avg_score_no_premio": 61.6, "retention": null}, {"mes": "Agosto", "n": 39, "n_premio": 1, "avg_score": 61.9, "avg_score_premio": 70.8, "avg_score_no_premio": 61.7, "retention": 94.9}, {"mes": "Septiembre", "n": 42, "n_premio": 0, "avg_score": 62.6, "avg_score_premio": null, "avg_score_no_premio": 62.6, "retention": null}, {"mes": "Octubre", "n": 43, "n_premio": 0, "avg_score": 62.6, "avg_score_premio": null, "avg_score_no_premio": 62.6, "retention": 95.3}, {"mes": "Noviembre", "n": 43, "n_premio": 0, "avg_score": 63.2, "avg_score_premio": null, "avg_score_no_premio": 63.2, "retention": 95.3}, {"mes": "Diciembre", "n": 44, "n_premio": 0, "avg_score": 61.8, "avg_score_premio": null, "avg_score_no_premio": 61.8, "retention": 95.5}], "Esgari": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 279, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 294, "n_premio": 0, "avg_score": 81.6, "avg_score_premio": null, "avg_score_no_premio": 81.6, "retention": 0.0}, {"mes": "Mayo", "n": 268, "n_premio": 2, "avg_score": 80.5, "avg_score_premio": 88.0, "avg_score_no_premio": 80.3, "retention": 43.4}, {"mes": "Junio", "n": 281, "n_premio": 1, "avg_score": 80.4, "avg_score_premio": 100.0, "avg_score_no_premio": 80.2, "retention": null}, {"mes": "Julio", "n": 277, "n_premio": 15, "avg_score": 68.2, "avg_score_premio": 72.5, "avg_score_no_premio": 67.2, "retention": null}, {"mes": "Agosto", "n": 273, "n_premio": 20, "avg_score": 80.0, "avg_score_premio": 80.7, "avg_score_no_premio": 79.8, "retention": 35.2}, {"mes": "Septiembre", "n": 272, "n_premio": 20, "avg_score": 79.4, "avg_score_premio": 77.1, "avg_score_no_premio": 79.8, "retention": null}, {"mes": "Octubre", "n": 278, "n_premio": 16, "avg_score": 80.2, "avg_score_premio": 80.1, "avg_score_no_premio": 80.2, "retention": 55.8}, {"mes": "Noviembre", "n": 223, "n_premio": 25, "avg_score": 77.8, "avg_score_premio": 76.6, "avg_score_no_premio": 78.1, "retention": 54.7}, {"mes": "Diciembre", "n": 269, "n_premio": 25, "avg_score": 78.4, "avg_score_premio": 77.5, "avg_score_no_premio": 78.7, "retention": 48.7}], "Ethomedical": [{"mes": "Enero", "n": 16, "n_premio": 0, "avg_score": 72.7, "avg_score_premio": null, "avg_score_no_premio": 72.7, "retention": 42.9}, {"mes": "Febrero", "n": 16, "n_premio": 0, "avg_score": 70.4, "avg_score_premio": null, "avg_score_no_premio": 70.4, "retention": 50.0}, {"mes": "Marzo", "n": 16, "n_premio": 1, "avg_score": 66.9, "avg_score_premio": 67.0, "avg_score_no_premio": 66.8, "retention": 50.0}, {"mes": "Abril", "n": 16, "n_premio": 1, "avg_score": 69.2, "avg_score_premio": 72.0, "avg_score_no_premio": 68.9, "retention": 50.0}, {"mes": "Mayo", "n": 9, "n_premio": 1, "avg_score": 70.8, "avg_score_premio": 79.0, "avg_score_no_premio": 69.6, "retention": 100.0}, {"mes": "Junio", "n": 9, "n_premio": 0, "avg_score": 68.1, "avg_score_premio": null, "avg_score_no_premio": 68.1, "retention": null}, {"mes": "Julio", "n": 9, "n_premio": 2, "avg_score": 63.1, "avg_score_premio": 65.9, "avg_score_no_premio": 62.0, "retention": null}, {"mes": "Agosto", "n": 9, "n_premio": 1, "avg_score": 67.6, "avg_score_premio": 74.0, "avg_score_no_premio": 66.5, "retention": 77.8}, {"mes": "Septiembre", "n": 8, "n_premio": 1, "avg_score": 66.8, "avg_score_premio": 70.3, "avg_score_no_premio": 66.2, "retention": null}, {"mes": "Octubre", "n": 8, "n_premio": 0, "avg_score": 65.3, "avg_score_premio": null, "avg_score_no_premio": 65.3, "retention": 85.7}, {"mes": "Noviembre", "n": 8, "n_premio": 2, "avg_score": 62.7, "avg_score_premio": 58.0, "avg_score_no_premio": 65.0, "retention": 85.7}, {"mes": "Diciembre", "n": 8, "n_premio": 0, "avg_score": 62.3, "avg_score_premio": null, "avg_score_no_premio": 62.3, "retention": 85.7}], "Expreso peninsular sa de cv": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 23, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 23, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 20, "n_premio": 0, "avg_score": 71.2, "avg_score_premio": null, "avg_score_no_premio": 71.2, "retention": 0.0}, {"mes": "Mayo", "n": 10, "n_premio": 0, "avg_score": 70.1, "avg_score_premio": null, "avg_score_no_premio": 70.1, "retention": 60.0}, {"mes": "Junio", "n": 8, "n_premio": 1, "avg_score": 77.8, "avg_score_premio": 73.5, "avg_score_no_premio": 78.6, "retention": null}, {"mes": "Julio", "n": 7, "n_premio": 1, "avg_score": 76.2, "avg_score_premio": 75.2, "avg_score_no_premio": 76.4, "retention": null}, {"mes": "Agosto", "n": 7, "n_premio": 3, "avg_score": 75.3, "avg_score_premio": 78.9, "avg_score_no_premio": 72.6, "retention": 85.7}, {"mes": "Septiembre", "n": 7, "n_premio": 0, "avg_score": 74.8, "avg_score_premio": null, "avg_score_no_premio": 74.8, "retention": null}, {"mes": "Octubre", "n": 7, "n_premio": 1, "avg_score": 74.8, "avg_score_premio": 65.5, "avg_score_no_premio": 76.6, "retention": 85.7}, {"mes": "Noviembre", "n": 8, "n_premio": 1, "avg_score": 73.7, "avg_score_premio": 76.0, "avg_score_no_premio": 73.3, "retention": 75.0}, {"mes": "Diciembre", "n": 8, "n_premio": 1, "avg_score": 67.4, "avg_score_premio": 76.0, "avg_score_no_premio": 65.2, "retention": 62.5}], "Express Sinaloa 8w": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 86, "n_premio": 0, "avg_score": 67.3, "avg_score_premio": null, "avg_score_no_premio": 67.3, "retention": 0.0}, {"mes": "Mayo", "n": 86, "n_premio": 0, "avg_score": 71.3, "avg_score_premio": null, "avg_score_no_premio": 71.3, "retention": 38.9}, {"mes": "Junio", "n": 85, "n_premio": 0, "avg_score": 72.4, "avg_score_premio": null, "avg_score_no_premio": 72.4, "retention": null}, {"mes": "Julio", "n": 84, "n_premio": 2, "avg_score": 63.9, "avg_score_premio": 75.0, "avg_score_no_premio": 63.3, "retention": null}, {"mes": "Agosto", "n": 79, "n_premio": 4, "avg_score": 70.2, "avg_score_premio": 73.5, "avg_score_no_premio": 69.9, "retention": 60.8}, {"mes": "Septiembre", "n": 80, "n_premio": 2, "avg_score": 70.3, "avg_score_premio": 75.8, "avg_score_no_premio": 70.1, "retention": null}, {"mes": "Octubre", "n": 79, "n_premio": 6, "avg_score": 69.3, "avg_score_premio": 68.4, "avg_score_no_premio": 69.4, "retention": 83.3}, {"mes": "Noviembre", "n": 79, "n_premio": 2, "avg_score": 65.8, "avg_score_premio": 74.5, "avg_score_no_premio": 65.4, "retention": 77.0}, {"mes": "Diciembre", "n": 77, "n_premio": 6, "avg_score": 67.0, "avg_score_premio": 69.3, "avg_score_no_premio": 66.7, "retention": 75.0}], "FH Log\u00edstica": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 75, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 84, "n_premio": 1, "avg_score": 70.1, "avg_score_premio": 68.0, "avg_score_no_premio": 70.2, "retention": 0.0}, {"mes": "Junio", "n": 91, "n_premio": 0, "avg_score": 71.8, "avg_score_premio": null, "avg_score_no_premio": 71.8, "retention": null}, {"mes": "Julio", "n": 101, "n_premio": 8, "avg_score": 64.4, "avg_score_premio": 67.9, "avg_score_no_premio": 63.9, "retention": null}, {"mes": "Agosto", "n": 221, "n_premio": 12, "avg_score": 67.1, "avg_score_premio": 65.8, "avg_score_no_premio": 67.2, "retention": 70.1}, {"mes": "Septiembre", "n": 225, "n_premio": 7, "avg_score": 67.8, "avg_score_premio": 68.3, "avg_score_no_premio": 67.8, "retention": null}, {"mes": "Octubre", "n": 228, "n_premio": 16, "avg_score": 67.5, "avg_score_premio": 68.2, "avg_score_no_premio": 67.4, "retention": 74.4}, {"mes": "Noviembre", "n": 223, "n_premio": 22, "avg_score": 65.1, "avg_score_premio": 64.4, "avg_score_no_premio": 65.2, "retention": 77.8}, {"mes": "Diciembre", "n": 221, "n_premio": 24, "avg_score": 65.2, "avg_score_premio": 66.4, "avg_score_no_premio": 65.0, "retention": 70.9}], "Fletes milciem": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 11, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 15, "n_premio": 0, "avg_score": 67.2, "avg_score_premio": null, "avg_score_no_premio": 67.2, "retention": null}, {"mes": "Agosto", "n": 14, "n_premio": 0, "avg_score": 77.3, "avg_score_premio": null, "avg_score_no_premio": 77.3, "retention": 35.7}, {"mes": "Septiembre", "n": 5, "n_premio": 1, "avg_score": 76.1, "avg_score_premio": 72.0, "avg_score_no_premio": 77.1, "retention": null}, {"mes": "Octubre", "n": 6, "n_premio": 2, "avg_score": 67.5, "avg_score_premio": 74.2, "avg_score_no_premio": 65.3, "retention": 66.7}, {"mes": "Noviembre", "n": 8, "n_premio": 0, "avg_score": 71.7, "avg_score_premio": null, "avg_score_no_premio": 71.7, "retention": 71.4}, {"mes": "Diciembre", "n": 3, "n_premio": 1, "avg_score": 75.0, "avg_score_premio": 72.0, "avg_score_no_premio": 76.5, "retention": 100.0}], "GRUPO FANTO": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 8, "n_premio": 0, "avg_score": 70.6, "avg_score_premio": null, "avg_score_no_premio": 70.6, "retention": null}, {"mes": "Julio", "n": 7, "n_premio": 1, "avg_score": 59.0, "avg_score_premio": 59.6, "avg_score_no_premio": 58.7, "retention": null}, {"mes": "Agosto", "n": 7, "n_premio": 1, "avg_score": 70.7, "avg_score_premio": 72.8, "avg_score_no_premio": 70.1, "retention": 71.4}, {"mes": "Septiembre", "n": 9, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 7, "n_premio": 0, "avg_score": 82.8, "avg_score_premio": null, "avg_score_no_premio": 82.8, "retention": 83.3}, {"mes": "Noviembre", "n": 6, "n_premio": 3, "avg_score": 87.4, "avg_score_premio": 86.7, "avg_score_no_premio": 88.5, "retention": 83.3}, {"mes": "Diciembre", "n": 6, "n_premio": 1, "avg_score": 87.2, "avg_score_premio": 79.0, "avg_score_no_premio": 89.2, "retention": 83.3}], "GS Corporaci\u00f3n": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Septiembre", "n": 82, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 79, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": 0.0}, {"mes": "Noviembre", "n": 77, "n_premio": 19, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": 0.0}, {"mes": "Diciembre", "n": 67, "n_premio": 10, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": 0.0}], "Garcia\u00b4s Trucking": [{"mes": "Enero", "n": 119, "n_premio": 0, "avg_score": 74.7, "avg_score_premio": null, "avg_score_no_premio": 74.7, "retention": 88.2}, {"mes": "Febrero", "n": 121, "n_premio": 5, "avg_score": 74.4, "avg_score_premio": 74.8, "avg_score_no_premio": 74.4, "retention": 83.5}, {"mes": "Marzo", "n": 130, "n_premio": 14, "avg_score": 75.7, "avg_score_premio": 73.5, "avg_score_no_premio": 76.0, "retention": 75.2}, {"mes": "Abril", "n": 119, "n_premio": 17, "avg_score": 75.2, "avg_score_premio": 74.2, "avg_score_no_premio": 75.4, "retention": 86.6}, {"mes": "Mayo", "n": 126, "n_premio": 16, "avg_score": 74.4, "avg_score_premio": 70.4, "avg_score_no_premio": 75.0, "retention": 78.6}, {"mes": "Junio", "n": 133, "n_premio": 13, "avg_score": 74.0, "avg_score_premio": 72.8, "avg_score_no_premio": 74.2, "retention": null}, {"mes": "Julio", "n": 142, "n_premio": 22, "avg_score": 64.5, "avg_score_premio": 66.1, "avg_score_no_premio": 64.1, "retention": null}, {"mes": "Agosto", "n": 138, "n_premio": 26, "avg_score": 71.9, "avg_score_premio": 73.6, "avg_score_no_premio": 71.4, "retention": 85.5}, {"mes": "Septiembre", "n": 134, "n_premio": 13, "avg_score": 72.1, "avg_score_premio": 71.3, "avg_score_no_premio": 72.2, "retention": null}, {"mes": "Octubre", "n": 149, "n_premio": 9, "avg_score": 72.5, "avg_score_premio": 66.3, "avg_score_no_premio": 73.0, "retention": 84.6}, {"mes": "Noviembre", "n": 137, "n_premio": 23, "avg_score": 71.9, "avg_score_premio": 71.4, "avg_score_no_premio": 72.1, "retention": 75.2}, {"mes": "Diciembre", "n": 132, "n_premio": 25, "avg_score": 72.0, "avg_score_premio": 71.2, "avg_score_no_premio": 72.3, "retention": 81.8}], "Imagen Dinamica": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 23, "n_premio": 0, "avg_score": 66.2, "avg_score_premio": null, "avg_score_no_premio": 66.2, "retention": 0.0}, {"mes": "Junio", "n": 21, "n_premio": 1, "avg_score": 73.7, "avg_score_premio": 87.2, "avg_score_no_premio": 72.6, "retention": null}, {"mes": "Julio", "n": 17, "n_premio": 1, "avg_score": 67.6, "avg_score_premio": 61.0, "avg_score_no_premio": 68.4, "retention": null}, {"mes": "Agosto", "n": 17, "n_premio": 2, "avg_score": 70.9, "avg_score_premio": 70.2, "avg_score_no_premio": 71.1, "retention": 52.9}, {"mes": "Septiembre", "n": 15, "n_premio": 1, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 15, "n_premio": 2, "avg_score": 71.0, "avg_score_premio": 77.0, "avg_score_no_premio": 69.0, "retention": 61.5}, {"mes": "Noviembre", "n": 13, "n_premio": 2, "avg_score": 74.3, "avg_score_premio": 79.0, "avg_score_no_premio": 73.1, "retention": 81.8}, {"mes": "Diciembre", "n": 12, "n_premio": 1, "avg_score": 69.7, "avg_score_premio": null, "avg_score_no_premio": 69.7, "retention": 70.0}], "KonektiVan": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 20, "n_premio": 0, "avg_score": 76.4, "avg_score_premio": null, "avg_score_no_premio": 76.4, "retention": 0.0}, {"mes": "Junio", "n": 19, "n_premio": 0, "avg_score": 76.7, "avg_score_premio": null, "avg_score_no_premio": 76.7, "retention": null}, {"mes": "Julio", "n": 32, "n_premio": 1, "avg_score": 72.8, "avg_score_premio": 85.4, "avg_score_no_premio": 70.3, "retention": null}, {"mes": "Agosto", "n": 198, "n_premio": 3, "avg_score": 70.0, "avg_score_premio": 81.0, "avg_score_no_premio": 69.5, "retention": 4.0}, {"mes": "Septiembre", "n": 180, "n_premio": 4, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 196, "n_premio": 13, "avg_score": 73.0, "avg_score_premio": 72.4, "avg_score_no_premio": 73.2, "retention": 45.4}, {"mes": "Noviembre", "n": 200, "n_premio": 11, "avg_score": 69.1, "avg_score_premio": 73.2, "avg_score_no_premio": 68.5, "retention": 46.0}, {"mes": "Diciembre", "n": 203, "n_premio": 12, "avg_score": 70.9, "avg_score_premio": 72.2, "avg_score_no_premio": 70.5, "retention": 40.9}], "Lynko": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 3, "n_premio": 0, "avg_score": 61.7, "avg_score_premio": null, "avg_score_no_premio": 61.7, "retention": 0.0}, {"mes": "Abril", "n": 3, "n_premio": 0, "avg_score": 62.7, "avg_score_premio": null, "avg_score_no_premio": 62.7, "retention": 100.0}, {"mes": "Mayo", "n": 3, "n_premio": 1, "avg_score": 62.3, "avg_score_premio": 62.0, "avg_score_no_premio": 62.5, "retention": 100.0}, {"mes": "Junio", "n": 3, "n_premio": 0, "avg_score": 61.3, "avg_score_premio": null, "avg_score_no_premio": 61.3, "retention": null}, {"mes": "Julio", "n": 3, "n_premio": 0, "avg_score": 44.7, "avg_score_premio": null, "avg_score_no_premio": 44.7, "retention": null}, {"mes": "Agosto", "n": 2, "n_premio": 0, "avg_score": 56.1, "avg_score_premio": null, "avg_score_no_premio": 56.1, "retention": 100.0}, {"mes": "Septiembre", "n": 2, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 2, "n_premio": 0, "avg_score": 56.0, "avg_score_premio": null, "avg_score_no_premio": 56.0, "retention": 100.0}, {"mes": "Noviembre", "n": 2, "n_premio": 0, "avg_score": 56.5, "avg_score_premio": null, "avg_score_no_premio": 56.5, "retention": 100.0}, {"mes": "Diciembre", "n": 2, "n_premio": 0, "avg_score": 56.0, "avg_score_premio": null, "avg_score_no_premio": 56.0, "retention": 50.0}], "NUEVO MEX": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 22, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 101, "n_premio": 0, "avg_score": 69.6, "avg_score_premio": null, "avg_score_no_premio": 69.6, "retention": 0.0}, {"mes": "Septiembre", "n": 60, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 59, "n_premio": 2, "avg_score": 66.1, "avg_score_premio": 69.7, "avg_score_no_premio": 65.7, "retention": 42.9}, {"mes": "Noviembre", "n": 59, "n_premio": 1, "avg_score": 67.3, "avg_score_premio": 79.0, "avg_score_no_premio": 66.4, "retention": 33.3}, {"mes": "Diciembre", "n": 53, "n_premio": 1, "avg_score": 68.3, "avg_score_premio": 73.0, "avg_score_no_premio": 67.9, "retention": 30.0}], "Qualtia": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 22, "n_premio": 0, "avg_score": 73.9, "avg_score_premio": null, "avg_score_no_premio": 73.9, "retention": 0.0}, {"mes": "Marzo", "n": 17, "n_premio": 1, "avg_score": 69.9, "avg_score_premio": 68.0, "avg_score_no_premio": 70.1, "retention": 53.8}, {"mes": "Abril", "n": 16, "n_premio": 2, "avg_score": 70.5, "avg_score_premio": 76.0, "avg_score_no_premio": 69.4, "retention": 100.0}, {"mes": "Mayo", "n": 24, "n_premio": 2, "avg_score": 70.2, "avg_score_premio": 71.5, "avg_score_no_premio": 70.0, "retention": 70.6}, {"mes": "Junio", "n": 21, "n_premio": 3, "avg_score": 72.5, "avg_score_premio": 72.9, "avg_score_no_premio": 72.4, "retention": null}, {"mes": "Julio", "n": 22, "n_premio": 5, "avg_score": 62.3, "avg_score_premio": 66.8, "avg_score_no_premio": 59.5, "retention": null}, {"mes": "Agosto", "n": 23, "n_premio": 5, "avg_score": 67.5, "avg_score_premio": 67.8, "avg_score_no_premio": 67.4, "retention": 69.6}, {"mes": "Septiembre", "n": 23, "n_premio": 4, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 27, "n_premio": 0, "avg_score": 67.4, "avg_score_premio": null, "avg_score_no_premio": 67.4, "retention": 58.3}, {"mes": "Noviembre", "n": 29, "n_premio": 9, "avg_score": 66.5, "avg_score_premio": 69.2, "avg_score_no_premio": 64.1, "retention": 70.0}, {"mes": "Diciembre", "n": 30, "n_premio": 2, "avg_score": 64.2, "avg_score_premio": 67.0, "avg_score_no_premio": 63.8, "retention": 81.8}], "Roll & Bits": [{"mes": "Enero", "n": 41, "n_premio": 0, "avg_score": 79.9, "avg_score_premio": null, "avg_score_no_premio": 79.9, "retention": 90.2}, {"mes": "Febrero", "n": 43, "n_premio": 6, "avg_score": 85.4, "avg_score_premio": 85.3, "avg_score_no_premio": 85.4, "retention": 81.4}, {"mes": "Marzo", "n": 41, "n_premio": 8, "avg_score": 85.3, "avg_score_premio": 81.4, "avg_score_no_premio": 86.3, "retention": 87.8}, {"mes": "Abril", "n": 45, "n_premio": 11, "avg_score": 84.5, "avg_score_premio": 85.2, "avg_score_no_premio": 84.3, "retention": 95.0}, {"mes": "Mayo", "n": 45, "n_premio": 6, "avg_score": 80.8, "avg_score_premio": 80.5, "avg_score_no_premio": 80.9, "retention": 86.7}, {"mes": "Junio", "n": 46, "n_premio": 5, "avg_score": 79.3, "avg_score_premio": 76.8, "avg_score_no_premio": 79.7, "retention": null}, {"mes": "Julio", "n": 46, "n_premio": 12, "avg_score": 73.3, "avg_score_premio": 76.9, "avg_score_no_premio": 72.1, "retention": null}, {"mes": "Agosto", "n": 61, "n_premio": 13, "avg_score": 73.2, "avg_score_premio": 71.8, "avg_score_no_premio": 73.7, "retention": 83.6}, {"mes": "Septiembre", "n": 55, "n_premio": 12, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 60, "n_premio": 14, "avg_score": 75.2, "avg_score_premio": 73.2, "avg_score_no_premio": 76.0, "retention": 91.7}, {"mes": "Noviembre", "n": 65, "n_premio": 15, "avg_score": 73.2, "avg_score_premio": 73.5, "avg_score_no_premio": 73.0, "retention": 81.2}, {"mes": "Diciembre", "n": 66, "n_premio": 10, "avg_score": 73.3, "avg_score_premio": 71.2, "avg_score_no_premio": 73.8, "retention": 86.2}], "TIGSA TRANSPORTS": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 3, "n_premio": 0, "avg_score": 58.5, "avg_score_premio": null, "avg_score_no_premio": 58.5, "retention": null}, {"mes": "Agosto", "n": 3, "n_premio": 0, "avg_score": 73.8, "avg_score_premio": null, "avg_score_no_premio": 73.8, "retention": 100.0}, {"mes": "Septiembre", "n": 3, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 3, "n_premio": 0, "avg_score": 67.6, "avg_score_premio": null, "avg_score_no_premio": 67.6, "retention": 66.7}, {"mes": "Noviembre", "n": 3, "n_premio": 1, "avg_score": 64.3, "avg_score_premio": 58.0, "avg_score_no_premio": 67.5, "retention": 100.0}, {"mes": "Diciembre", "n": 3, "n_premio": 0, "avg_score": 71.0, "avg_score_premio": null, "avg_score_no_premio": 71.0, "retention": 100.0}], "TRANSIC": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 20, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 22, "n_premio": 0, "avg_score": 80.0, "avg_score_premio": null, "avg_score_no_premio": 80.0, "retention": 0.0}, {"mes": "Junio", "n": 21, "n_premio": 0, "avg_score": 78.6, "avg_score_premio": null, "avg_score_no_premio": 78.6, "retention": null}, {"mes": "Julio", "n": 17, "n_premio": 0, "avg_score": 70.7, "avg_score_premio": null, "avg_score_no_premio": 70.7, "retention": null}, {"mes": "Agosto", "n": 14, "n_premio": 1, "avg_score": 73.8, "avg_score_premio": 78.5, "avg_score_no_premio": 73.3, "retention": 71.4}, {"mes": "Septiembre", "n": 14, "n_premio": 2, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 13, "n_premio": 2, "avg_score": 73.3, "avg_score_premio": 73.0, "avg_score_no_premio": 73.5, "retention": 61.5}, {"mes": "Noviembre", "n": 13, "n_premio": 3, "avg_score": 75.4, "avg_score_premio": 71.7, "avg_score_no_premio": 78.2, "retention": 53.8}, {"mes": "Diciembre", "n": 13, "n_premio": 0, "avg_score": 75.4, "avg_score_premio": null, "avg_score_no_premio": 75.4, "retention": 53.8}], "TRANSPORTES JULIAN DE OBREGON": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 533, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 532, "n_premio": 0, "avg_score": 67.3, "avg_score_premio": null, "avg_score_no_premio": 67.3, "retention": 4.5}, {"mes": "Septiembre", "n": 531, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 531, "n_premio": 1, "avg_score": 69.4, "avg_score_premio": 65.8, "avg_score_no_premio": 69.5, "retention": 31.7}, {"mes": "Noviembre", "n": 531, "n_premio": 2, "avg_score": 67.2, "avg_score_premio": 59.5, "avg_score_no_premio": 67.5, "retention": 31.7}, {"mes": "Diciembre", "n": 530, "n_premio": 3, "avg_score": 66.5, "avg_score_premio": 66.7, "avg_score_no_premio": 66.5, "retention": 27.9}], "TRANSPORTES SANCHEZ": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 11, "n_premio": 0, "avg_score": 71.1, "avg_score_premio": null, "avg_score_no_premio": 71.1, "retention": 27.3}, {"mes": "Septiembre", "n": 10, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 9, "n_premio": 0, "avg_score": 65.3, "avg_score_premio": null, "avg_score_no_premio": 65.3, "retention": 28.6}, {"mes": "Noviembre", "n": 8, "n_premio": 1, "avg_score": 67.0, "avg_score_premio": 67.0, "avg_score_no_premio": null, "retention": 20.0}, {"mes": "Diciembre", "n": 8, "n_premio": 0, "avg_score": 63.2, "avg_score_premio": null, "avg_score_no_premio": 63.2, "retention": 20.0}], "Tracusa Silao": [{"mes": "Enero", "n": 43, "n_premio": 0, "avg_score": 71.3, "avg_score_premio": null, "avg_score_no_premio": 71.3, "retention": 44.1}, {"mes": "Febrero", "n": 42, "n_premio": 2, "avg_score": 71.7, "avg_score_premio": 81.0, "avg_score_no_premio": 70.8, "retention": 55.9}, {"mes": "Marzo", "n": 41, "n_premio": 2, "avg_score": 71.9, "avg_score_premio": 65.5, "avg_score_no_premio": 72.5, "retention": 60.0}, {"mes": "Abril", "n": 41, "n_premio": 5, "avg_score": 71.3, "avg_score_premio": 73.6, "avg_score_no_premio": 70.8, "retention": 62.9}, {"mes": "Mayo", "n": 40, "n_premio": 2, "avg_score": 70.4, "avg_score_premio": 68.0, "avg_score_no_premio": 70.6, "retention": 64.7}, {"mes": "Junio", "n": 40, "n_premio": 4, "avg_score": 71.7, "avg_score_premio": 65.7, "avg_score_no_premio": 73.1, "retention": null}, {"mes": "Julio", "n": 34, "n_premio": 9, "avg_score": 70.2, "avg_score_premio": 70.6, "avg_score_no_premio": 69.8, "retention": null}, {"mes": "Agosto", "n": 38, "n_premio": 14, "avg_score": 70.3, "avg_score_premio": 70.1, "avg_score_no_premio": 70.5, "retention": 52.6}, {"mes": "Septiembre", "n": 55, "n_premio": 3, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 51, "n_premio": 7, "avg_score": 68.9, "avg_score_premio": 67.9, "avg_score_no_premio": 69.2, "retention": 79.5}, {"mes": "Noviembre", "n": 51, "n_premio": 9, "avg_score": 69.6, "avg_score_premio": 69.7, "avg_score_no_premio": 69.5, "retention": 76.9}, {"mes": "Diciembre", "n": 48, "n_premio": 5, "avg_score": 68.8, "avg_score_premio": 68.6, "avg_score_no_premio": 68.9, "retention": 60.0}], "Transportes Aleman Estrella": [{"mes": "Enero", "n": 30, "n_premio": 0, "avg_score": 77.0, "avg_score_premio": null, "avg_score_no_premio": 77.0, "retention": 90.0}, {"mes": "Febrero", "n": 31, "n_premio": 5, "avg_score": 77.8, "avg_score_premio": 75.8, "avg_score_no_premio": 78.2, "retention": 90.3}, {"mes": "Marzo", "n": 30, "n_premio": 7, "avg_score": 77.3, "avg_score_premio": 77.0, "avg_score_no_premio": 77.3, "retention": 100.0}, {"mes": "Abril", "n": 36, "n_premio": 8, "avg_score": 76.0, "avg_score_premio": 73.4, "avg_score_no_premio": 76.9, "retention": 85.3}, {"mes": "Mayo", "n": 35, "n_premio": 6, "avg_score": 77.1, "avg_score_premio": 79.7, "avg_score_no_premio": 76.5, "retention": 88.6}, {"mes": "Junio", "n": 36, "n_premio": 17, "avg_score": 77.8, "avg_score_premio": 77.9, "avg_score_no_premio": 77.7, "retention": null}, {"mes": "Julio", "n": 34, "n_premio": 11, "avg_score": 73.6, "avg_score_premio": 75.7, "avg_score_no_premio": 72.5, "retention": null}, {"mes": "Agosto", "n": 34, "n_premio": 12, "avg_score": 75.7, "avg_score_premio": 74.3, "avg_score_no_premio": 76.5, "retention": 88.2}, {"mes": "Septiembre", "n": 34, "n_premio": 8, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 33, "n_premio": 12, "avg_score": 74.2, "avg_score_premio": 72.1, "avg_score_no_premio": 75.5, "retention": 97.0}, {"mes": "Noviembre", "n": 33, "n_premio": 8, "avg_score": 71.9, "avg_score_premio": 75.9, "avg_score_no_premio": 70.5, "retention": 93.9}, {"mes": "Diciembre", "n": 33, "n_premio": 11, "avg_score": 73.8, "avg_score_premio": 73.6, "avg_score_no_premio": 73.9, "retention": 90.9}], "Transportes Geos": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Mayo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Junio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Julio", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Agosto", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Septiembre", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 54, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": 0.0}, {"mes": "Noviembre", "n": 63, "n_premio": 4, "avg_score": 72.5, "avg_score_premio": 77.0, "avg_score_no_premio": 72.0, "retention": 22.0}, {"mes": "Diciembre", "n": 63, "n_premio": 15, "avg_score": 71.3, "avg_score_premio": 75.0, "avg_score_no_premio": 68.8, "retention": 70.0}], "Vortex Cargo": [{"mes": "Enero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Febrero", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Marzo", "n": 0, "n_premio": 0, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Abril", "n": 6, "n_premio": 0, "avg_score": 58.0, "avg_score_premio": null, "avg_score_no_premio": 58.0, "retention": 0.0}, {"mes": "Mayo", "n": 7, "n_premio": 0, "avg_score": 68.8, "avg_score_premio": null, "avg_score_no_premio": 68.8, "retention": 0.0}, {"mes": "Junio", "n": 7, "n_premio": 0, "avg_score": 61.6, "avg_score_premio": null, "avg_score_no_premio": 61.6, "retention": null}, {"mes": "Julio", "n": 8, "n_premio": 1, "avg_score": 59.0, "avg_score_premio": 54.4, "avg_score_no_premio": 59.9, "retention": null}, {"mes": "Agosto", "n": 8, "n_premio": 2, "avg_score": 58.8, "avg_score_premio": 59.9, "avg_score_no_premio": 58.4, "retention": 87.5}, {"mes": "Septiembre", "n": 8, "n_premio": 1, "avg_score": null, "avg_score_premio": null, "avg_score_no_premio": null, "retention": null}, {"mes": "Octubre", "n": 7, "n_premio": 0, "avg_score": 61.5, "avg_score_premio": null, "avg_score_no_premio": 61.5, "retention": 85.7}, {"mes": "Noviembre", "n": 7, "n_premio": 1, "avg_score": 58.8, "avg_score_premio": 59.0, "avg_score_no_premio": 58.8, "retention": 85.7}, {"mes": "Diciembre", "n": 7, "n_premio": 0, "avg_score": 56.5, "avg_score_premio": null, "avg_score_no_premio": 56.5, "retention": 85.7}]};
+const TC  = ["AMHER (Cacesa)", "Abordo Transporte Empresarial", "Comunilab", "Control Servicios Tacticos Integrales", "Difarmer", "Esgari", "Ethomedical", "Expreso peninsular sa de cv", "Express Sinaloa 8w", "FH Log\u00edstica", "Fletes milciem", "GRUPO FANTO", "GS Corporaci\u00f3n", "Garcia\u00b4s Trucking", "Imagen Dinamica", "KonektiVan", "Lynko", "NUEVO MEX", "Qualtia", "Roll & Bits", "TIGSA TRANSPORTS", "TRANSIC", "TRANSPORTES JULIAN DE OBREGON", "TRANSPORTES SANCHEZ", "Tracusa Silao", "Transportes Aleman Estrella", "Transportes Geos", "Vortex Cargo"];
+const GR  = {"Enero": {"0": 100.0, "1": 95.8, "2": 93.1, "3": 90.0, "4": 82.6, "5": 79.9, "6": 75.7, "7": 73.7, "8": 71.0, "9": 68.0, "10": 67.2, "11": 66.8}, "Febrero": {"0": 100.0, "1": 91.3, "2": 79.3, "3": 63.0, "4": 59.8, "5": 55.4, "6": 52.2, "7": 51.1, "8": 50.0, "9": 47.8, "10": 45.7}, "Marzo": {"0": 100.0, "1": 98.7, "2": 88.9, "3": 80.5, "4": 77.1, "5": 71.7, "6": 71.4, "7": 71.4, "8": 58.2, "9": 57.9}, "Abril": {"0": 100.0, "1": 97.0, "2": 93.9, "3": 89.6, "4": 80.1, "5": 78.4, "6": 76.2, "7": 75.8, "8": 74.0}, "Mayo": {"0": 100.0, "1": 91.6, "2": 84.1, "3": 73.8, "4": 65.4, "5": 57.9, "6": 54.2, "7": 54.2}, "Junio": {"0": 100.0, "1": 84.1, "2": 70.5, "3": 60.2, "4": 59.1, "5": 43.2, "6": 40.9}, "Julio": {"0": 100.0, "1": 96.1, "2": 92.3, "3": 91.0, "4": 90.1, "5": 88.2}, "Agosto": {"0": 100.0, "1": 73.9, "2": 70.2, "3": 68.1, "4": 65.5}, "Septiembre": {"0": 100.0, "1": 95.3, "2": 88.3, "3": 80.3}, "Octubre": {"0": 100.0, "1": 97.9, "2": 92.4}, "Noviembre": {"0": 100.0, "1": 93.2}, "Diciembre": {"0": 100.0}};   // global retention: {mes:{offset:pct}}
+const GS  = {"Enero": {"0": 75.2, "1": 76.0, "2": 76.1, "3": 75.9, "4": 74.6, "5": 74.4, "6": 68.3, "7": 72.1, "8": 70.7, "9": 71.8, "10": 71.2, "11": 71.0}, "Febrero": {"0": 71.3, "1": 69.6, "2": 69.7, "3": 67.9, "4": 69.4, "5": 64.7, "6": 67.5, "7": 66.0, "8": 67.2, "9": 66.0, "10": 63.5}, "Marzo": {"0": 78.7, "1": 80.3, "2": 79.6, "3": 79.2, "4": 68.0, "5": 78.9, "6": 79.6, "7": 79.3, "8": 77.7, "9": 78.7}, "Abril": {"0": 70.3, "1": 72.8, "2": 73.0, "3": 65.3, "4": 68.7, "5": 69.5, "6": 69.8, "7": 66.8, "8": 67.6}, "Mayo": {"0": 72.0, "1": 73.0, "2": 64.7, "3": 68.7, "4": 65.6, "5": 68.7, "6": 67.9, "7": 66.3}, "Junio": {"0": 73.3, "1": 63.2, "2": 75.5, "3": 74.6, "4": 75.4, "5": 75.2, "6": 76.8}, "Julio": {"0": 64.2, "1": 67.9, "2": 68.2, "3": 69.3, "4": 67.7, "5": 66.1}, "Agosto": {"0": 68.4, "1": 67.9, "2": 69.0, "3": 66.6, "4": 68.0}, "Septiembre": {"0": 72.7, "1": 71.5, "2": 67.4, "3": 68.2}, "Octubre": {"0": 73.0, "1": 72.2, "2": 70.2}, "Noviembre": {"0": 71.7, "1": 70.8}, "Diciembre": {"0": 74.1}};   // global score:     {mes:{offset:avg}}
+const CSZ = {"Enero": 259, "Febrero": 92, "Marzo": 297, "Abril": 231, "Mayo": 107, "Junio": 88, "Julio": 736, "Agosto": 476, "Septiembre": 213, "Octubre": 144, "Noviembre": 44, "Diciembre": 79};  // cohort size:      {mes:n}
+const CC  = {"AMHER (Cacesa)": {"retention": {"Abril": {"0": 100.0, "1": 92.9, "2": 92.9, "3": 92.9, "4": 92.9, "5": 92.9, "6": 92.9, "7": 92.9, "8": 85.7}, "Mayo": {"0": 100.0, "1": 0.0, "2": 0.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0}}, "score": {"Abril": {"0": 64.9, "1": 69.5, "2": 70.5, "3": 63.8, "4": 68.1, "5": 65.9, "6": 66.7, "7": 65.6, "8": 69.0}, "Mayo": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null, "6": null, "7": null}}, "size": {"Abril": 14, "Mayo": 1}}, "Abordo Transporte Empresarial": {"retention": {"Julio": {"0": 100.0, "1": 82.6, "2": 77.1, "3": 68.8, "4": 68.8, "5": 60.6}, "Agosto": {"0": 100.0, "1": 85.7, "2": 76.2, "3": 76.2, "4": 52.4}, "Septiembre": {"0": 100.0, "1": 92.9, "2": 92.9, "3": 78.6}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Julio": {"0": null, "1": 64.9, "2": 67.6, "3": 67.1, "4": 64.7, "5": 64.5}, "Agosto": {"0": 64.0, "1": 65.4, "2": 65.4, "3": 69.8, "4": 63.4}, "Septiembre": {"0": 68.2, "1": 78.2, "2": 79.0, "3": 84.0}, "Octubre": {"0": 82.5, "1": 75.7, "2": 67.0}, "Noviembre": {"0": 74.0, "1": 73.3}, "Diciembre": {"0": 66.7}}, "size": {"Julio": 109, "Agosto": 21, "Septiembre": 14, "Octubre": 6, "Noviembre": 3, "Diciembre": 14}}, "Comunilab": {"retention": {"Mayo": {"0": 100.0, "1": 100.0, "2": 66.7, "3": 66.7, "4": 66.7, "5": 66.7, "6": 33.3, "7": 66.7}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 0.0, "5": 0.0}, "Noviembre": {"0": 100.0, "1": 100.0}}, "score": {"Mayo": {"0": 53.5, "1": 57.4, "2": 66.3, "3": 65.8, "4": 66.2, "5": 68.0, "6": 71.0, "7": 69.5}, "Julio": {"0": null, "1": 68.3, "2": 66.3, "3": 71.5, "4": null, "5": null}, "Noviembre": {"0": 68.0, "1": 64.0}}, "size": {"Mayo": 3, "Julio": 1, "Noviembre": 1}}, "Control Servicios Tacticos Integrales": {"retention": {"Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 83.3, "4": 66.7, "5": 66.7, "6": 66.7, "7": 66.7}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}}, "score": {"Mayo": {"0": 62.3, "1": 68.1, "2": 63.1, "3": 53.7, "4": 56.1, "5": 60.5, "6": 63.2, "7": 67.2}, "Septiembre": {"0": 60.0, "1": 59.6, "2": 64.0, "3": 66.0}}, "size": {"Mayo": 6, "Septiembre": 1}}, "Difarmer": {"retention": {"Enero": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 80.0, "4": 80.0, "5": 70.0, "6": 60.0, "7": 60.0, "8": 60.0, "9": 60.0, "10": 60.0, "11": 60.0}, "Febrero": {"0": 100.0, "1": 96.9, "2": 87.5, "3": 87.5, "4": 87.5, "5": 78.1, "6": 71.9, "7": 71.9, "8": 71.9, "9": 68.8, "10": 68.8}, "Marzo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0, "7": 100.0, "8": 100.0, "9": 100.0}, "Abril": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 50.0, "4": 50.0, "5": 50.0, "6": 50.0, "7": 50.0, "8": 50.0}, "Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 66.7, "6": 66.7, "7": 66.7}, "Junio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 50.0, "4": 50.0, "5": 50.0}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Enero": {"0": 66.4, "1": 65.7, "2": 65.7, "3": 66.6, "4": 63.6, "5": 62.8, "6": 61.5, "7": 59.6, "8": 59.6, "9": 60.3, "10": 62.3, "11": 60.5}, "Febrero": {"0": 67.1, "1": 67.1, "2": 66.1, "3": 65.1, "4": 64.8, "5": 62.2, "6": 62.3, "7": 62.7, "8": 62.7, "9": 61.9, "10": 60.4}, "Marzo": {"0": 74.0, "1": 76.0, "2": 71.0, "3": 71.7, "4": 73.0, "5": 70.8, "6": 72.3, "7": 71.6, "8": 73.0, "9": 68.0}, "Abril": {"0": 67.5, "1": 65.0, "2": 64.7, "3": 66.6, "4": 64.2, "5": 65.7, "6": 63.2, "7": 65.0, "8": 67.0}, "Mayo": {"0": 60.0, "1": 61.9, "2": 59.7, "3": 56.4, "4": 57.4, "5": 62.2, "6": 61.0, "7": 57.0}, "Junio": {"0": null, "1": 66.6, "2": 65.8, "3": 69.0, "4": 68.0, "5": 72.0, "6": 68.0}, "Julio": {"0": 32.6, "1": 64.1, "2": 62.5, "3": 65.2, "4": 63.0, "5": 63.0}, "Agosto": {"0": 65.3, "1": 66.5, "2": 66.0, "3": 62.0, "4": 61.0}, "Septiembre": {"0": 63.5, "1": 63.7, "2": 64.3, "3": 65.7}, "Octubre": {"0": 49.2, "1": 66.0, "2": 64.7}, "Noviembre": {"0": 73.0, "1": 71.0}, "Diciembre": {"0": null}}, "size": {"Enero": 10, "Febrero": 32, "Marzo": 1, "Abril": 2, "Mayo": 3, "Junio": 1, "Julio": 2, "Agosto": 2, "Septiembre": 3, "Octubre": 3, "Noviembre": 1, "Diciembre": 1}}, "Esgari": {"retention": {"Marzo": {"0": 100.0, "1": 100.0, "2": 89.6, "3": 81.0, "4": 77.4, "5": 73.1, "6": 73.1, "7": 73.1, "8": 59.5, "9": 59.5}, "Abril": {"0": 100.0, "1": 100.0, "2": 73.3, "3": 73.3, "4": 60.0, "5": 53.3, "6": 53.3, "7": 46.7, "8": 46.7}, "Mayo": {"0": 100.0, "1": 66.7, "2": 66.7, "3": 66.7, "4": 66.7, "5": 66.7, "6": 66.7, "7": 66.7}, "Junio": {"0": 100.0, "1": 88.1, "2": 69.0, "3": 69.0, "4": 69.0, "5": 38.1, "6": 38.1}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 72.7, "5": 72.7}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 72.2, "4": 66.7}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Marzo": {"0": null, "1": 81.4, "2": 80.4, "3": 80.5, "4": 69.9, "5": 80.4, "6": 80.2, "7": 80.6, "8": 78.5, "9": 79.4}, "Abril": {"0": 84.7, "1": 79.4, "2": 78.8, "3": 67.6, "4": 72.8, "5": 72.3, "6": 77.5, "7": 83.8, "8": 82.5}, "Mayo": {"0": 98.0, "1": null, "2": 33.8, "3": 84.2, "4": 85.3, "5": 77.0, "6": 80.0, "7": 73.0}, "Junio": {"0": 82.1, "1": 59.5, "2": 79.6, "3": 76.7, "4": 79.4, "5": 77.9, "6": 80.8}, "Julio": {"0": null, "1": 76.2, "2": 75.1, "3": 81.0, "4": 75.2, "5": 63.5}, "Agosto": {"0": 89.4, "1": 81.9, "2": 76.9, "3": 71.0, "4": 77.8}, "Octubre": {"0": 94.0, "1": 71.2, "2": 69.2}, "Noviembre": {"0": 76.2, "1": 78.0}, "Diciembre": {"0": 78.0}}, "size": {"Marzo": 279, "Abril": 15, "Mayo": 3, "Junio": 42, "Julio": 11, "Agosto": 18, "Octubre": 6, "Noviembre": 5, "Diciembre": 47}}, "Ethomedical": {"retention": {"Enero": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 56.2, "5": 56.2, "6": 56.2, "7": 56.2, "8": 43.8, "9": 37.5, "10": 37.5, "11": 37.5}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}}, "score": {"Enero": {"0": 72.7, "1": 70.4, "2": 66.9, "3": 69.2, "4": 70.8, "5": 68.1, "6": 63.1, "7": 67.6, "8": 66.8, "9": 65.3, "10": 62.7, "11": 62.3}, "Septiembre": {"0": null, "1": null, "2": null, "3": null}, "Octubre": {"0": null, "1": null, "2": null}}, "size": {"Enero": 16, "Septiembre": 1, "Octubre": 1}}, "Expreso peninsular sa de cv": {"retention": {"Febrero": {"0": 100.0, "1": 100.0, "2": 87.0, "3": 43.5, "4": 34.8, "5": 30.4, "6": 26.1, "7": 26.1, "8": 26.1, "9": 26.1, "10": 26.1}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}}, "score": {"Febrero": {"0": null, "1": null, "2": 71.2, "3": 70.1, "4": 77.8, "5": 76.2, "6": 77.4, "7": 77.1, "8": 76.6, "9": 76.4, "10": 69.0}, "Agosto": {"0": 63.0, "1": 63.0, "2": 65.5, "3": 63.0, "4": 61.0}, "Noviembre": {"0": 71.0, "1": null}}, "size": {"Febrero": 23, "Agosto": 1, "Noviembre": 1}}, "Express Sinaloa 8w": {"retention": {"Abril": {"0": 100.0, "1": 98.8, "2": 96.5, "3": 94.2, "4": 82.6, "5": 80.2, "6": 79.1, "7": 79.1, "8": 77.9}, "Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0}, "Junio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 83.3}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 66.7}, "Diciembre": {"0": 100.0}}, "score": {"Abril": {"0": 67.3, "1": 70.9, "2": 72.3, "3": 63.6, "4": 70.3, "5": 72.2, "6": 70.7, "7": 65.7, "8": 66.6}, "Mayo": {"0": 83.0, "1": 79.0, "2": 68.4, "3": null, "4": null, "5": null, "6": null, "7": null}, "Junio": {"0": null, "1": 69.8, "2": 65.5, "3": 68.7, "4": 75.8, "5": 71.0, "6": 71.0}, "Julio": {"0": null, "1": 64.2, "2": 57.7, "3": 59.2, "4": 58.0, "5": 55.0}, "Agosto": {"0": 78.5, "1": 51.8, "2": 57.5, "3": 66.7, "4": 77.0}, "Septiembre": {"0": 61.3, "1": 64.8, "2": 69.0, "3": 62.0}, "Diciembre": {"0": 77.0}}, "size": {"Abril": 86, "Mayo": 1, "Junio": 1, "Julio": 1, "Agosto": 6, "Septiembre": 3, "Diciembre": 1}}, "FH Log\u00edstica": {"retention": {"Abril": {"0": 100.0, "1": 96.0, "2": 96.0, "3": 94.7, "4": 88.0, "5": 88.0, "6": 85.3, "7": 85.3, "8": 82.7}, "Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 91.7, "4": 91.7, "5": 75.0, "6": 75.0, "7": 75.0}, "Junio": {"0": 100.0, "1": 100.0, "2": 85.7, "3": 85.7, "4": 85.7, "5": 85.7, "6": 85.7}, "Julio": {"0": 100.0, "1": 81.8, "2": 81.8, "3": 72.7, "4": 72.7, "5": 72.7}, "Agosto": {"0": 100.0, "1": 96.9, "2": 87.6, "3": 85.3, "4": 83.7}, "Septiembre": {"0": 100.0, "1": 87.5, "2": 62.5, "3": 62.5}, "Octubre": {"0": 100.0, "1": 95.2, "2": 95.2}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Abril": {"0": null, "1": 70.6, "2": 71.9, "3": 65.5, "4": 66.1, "5": 67.7, "6": 67.7, "7": 65.2, "8": 65.3}, "Mayo": {"0": 67.6, "1": 71.4, "2": 62.9, "3": 70.2, "4": 69.7, "5": 69.4, "6": 66.6, "7": 63.6}, "Junio": {"0": 69.9, "1": 57.5, "2": 68.2, "3": 65.5, "4": 68.1, "5": 63.7, "6": 67.6}, "Julio": {"0": 77.6, "1": 70.0, "2": 68.8, "3": 66.0, "4": 67.9, "5": 66.0}, "Agosto": {"0": 67.0, "1": 67.4, "2": 67.2, "3": 64.2, "4": 65.0}, "Septiembre": {"0": 72.2, "1": 68.3, "2": 63.6, "3": 65.0}, "Octubre": {"0": 69.4, "1": 68.5, "2": 65.2}, "Noviembre": {"0": 77.0, "1": 77.0}, "Diciembre": {"0": 61.0}}, "size": {"Abril": 75, "Mayo": 12, "Junio": 7, "Julio": 11, "Agosto": 129, "Septiembre": 8, "Octubre": 21, "Noviembre": 1, "Diciembre": 2}}, "Fletes milciem": {"retention": {"Junio": {"0": 100.0, "1": 81.8, "2": 81.8, "3": 18.2, "4": 18.2, "5": 18.2, "6": 9.1}, "Julio": {"0": 100.0, "1": 66.7, "2": 33.3, "3": 33.3, "4": 16.7, "5": 16.7}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 0.0}, "Noviembre": {"0": 100.0, "1": 0.0}}, "score": {"Junio": {"0": null, "1": 58.0, "2": 79.2, "3": 80.9, "4": 62.6, "5": 74.5, "6": 78.0}, "Julio": {"0": 76.4, "1": 75.2, "2": 73.2, "3": 74.2, "4": 70.0, "5": 75.0}, "Agosto": {"0": 74.0, "1": 72.0, "2": 70.6, "3": 72.0, "4": 72.0}, "Octubre": {"0": null, "1": 71.0, "2": null}, "Noviembre": {"0": 70.0, "1": null}}, "size": {"Junio": 11, "Julio": 6, "Agosto": 1, "Octubre": 1, "Noviembre": 3}}, "GRUPO FANTO": {"retention": {"Junio": {"0": 100.0, "1": 62.5, "2": 62.5, "3": 50.0, "4": 50.0, "5": 50.0, "6": 50.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 50.0, "4": 50.0, "5": 50.0}, "Septiembre": {"0": 100.0, "1": 66.7, "2": 33.3, "3": 33.3}}, "score": {"Junio": {"0": 70.6, "1": 59.0, "2": 68.2, "3": null, "4": 82.4, "5": 85.3, "6": 86.3}, "Julio": {"0": null, "1": 74.4, "2": null, "3": 82.8, "4": 90.0, "5": 88.0}, "Septiembre": {"0": null, "1": 84.2, "2": 91.0, "3": 89.0}}, "size": {"Junio": 8, "Julio": 2, "Septiembre": 3}}, "GS Corporaci\u00f3n": {"retention": {"Septiembre": {"0": 100.0, "1": 93.9, "2": 89.0, "3": 76.8}, "Octubre": {"0": 100.0, "1": 50.0, "2": 50.0}, "Noviembre": {"0": 100.0, "1": 100.0}}, "score": {"Septiembre": {"0": null, "1": null, "2": null, "3": null}, "Octubre": {"0": null, "1": null, "2": null}, "Noviembre": {"0": null, "1": null}}, "size": {"Septiembre": 82, "Octubre": 2, "Noviembre": 3}}, "Garcia\u00b4s Trucking": {"retention": {"Enero": {"0": 100.0, "1": 93.3, "2": 90.8, "3": 86.6, "4": 77.3, "5": 73.1, "6": 70.6, "7": 68.1, "8": 65.5, "9": 63.0, "10": 62.2, "11": 62.2}, "Febrero": {"0": 100.0, "1": 90.0, "2": 50.0, "3": 40.0, "4": 40.0, "5": 40.0, "6": 40.0, "7": 30.0, "8": 30.0, "9": 20.0, "10": 20.0}, "Marzo": {"0": 100.0, "1": 69.2, "2": 69.2, "3": 69.2, "4": 69.2, "5": 46.2, "6": 38.5, "7": 38.5, "8": 30.8, "9": 30.8}, "Abril": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 0.0}, "Mayo": {"0": 100.0, "1": 89.5, "2": 73.7, "3": 68.4, "4": 57.9, "5": 63.2, "6": 57.9, "7": 57.9}, "Junio": {"0": 100.0, "1": 71.4, "2": 50.0, "3": 42.9, "4": 42.9, "5": 35.7, "6": 28.6}, "Julio": {"0": 100.0, "1": 84.2, "2": 68.4, "3": 73.7, "4": 63.2, "5": 63.2}, "Agosto": {"0": 100.0, "1": 54.5, "2": 36.4, "3": 36.4, "4": 36.4}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 33.3, "3": 25.0}, "Octubre": {"0": 100.0, "1": 94.4, "2": 66.7}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Enero": {"0": 74.7, "1": 74.6, "2": 74.7, "3": 75.1, "4": 73.8, "5": 73.7, "6": 64.9, "7": 72.5, "8": 72.0, "9": 71.9, "10": 71.5, "11": 71.7}, "Febrero": {"0": 71.9, "1": 75.5, "2": 77.6, "3": 73.8, "4": 74.6, "5": 60.1, "6": 73.9, "7": 72.5, "8": 75.6, "9": 74.0, "10": 73.5}, "Marzo": {"0": 83.1, "1": 74.1, "2": 75.6, "3": 68.3, "4": 58.4, "5": 66.4, "6": 69.6, "7": 67.3, "8": 73.0, "9": 73.8}, "Abril": {"0": 79.5, "1": 80.5, "2": 80.9, "3": 45.7, "4": null, "5": null, "6": null, "7": null, "8": null}, "Mayo": {"0": 76.6, "1": 76.8, "2": 66.5, "3": 70.2, "4": 66.3, "5": 69.0, "6": 64.9, "7": 68.1}, "Junio": {"0": null, "1": 69.8, "2": 77.0, "3": 80.3, "4": 74.4, "5": 80.7, "6": 77.7}, "Julio": {"0": null, "1": 70.1, "2": 67.8, "3": 72.8, "4": 72.7, "5": 69.1}, "Agosto": {"0": 71.5, "1": 74.1, "2": 76.0, "3": 69.3, "4": 73.3}, "Septiembre": {"0": 79.7, "1": 78.6, "2": 76.7, "3": 79.3}, "Octubre": {"0": 76.2, "1": 74.6, "2": 73.0}, "Noviembre": {"0": 79.0, "1": 78.3}, "Diciembre": {"0": 72.0}}, "size": {"Enero": 119, "Febrero": 10, "Marzo": 13, "Abril": 2, "Mayo": 19, "Junio": 14, "Julio": 19, "Agosto": 11, "Septiembre": 12, "Octubre": 18, "Noviembre": 4, "Diciembre": 2}}, "Imagen Dinamica": {"retention": {"Mayo": {"0": 100.0, "1": 91.3, "2": 73.9, "3": 73.9, "4": 65.2, "5": 56.5, "6": 47.8, "7": 43.5}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}}, "score": {"Mayo": {"0": 66.2, "1": 73.7, "2": 67.6, "3": 70.9, "4": null, "5": 71.0, "6": 75.6, "7": 69.6}, "Octubre": {"0": null, "1": 69.0, "2": 70.0}}, "size": {"Mayo": 23, "Octubre": 2}}, "KonektiVan": {"retention": {"Mayo": {"0": 100.0, "1": 95.0, "2": 95.0, "3": 60.0, "4": 40.0, "5": 45.0, "6": 45.0, "7": 45.0}, "Julio": {"0": 100.0, "1": 92.3, "2": 0.0, "3": 15.4, "4": 15.4, "5": 15.4}, "Agosto": {"0": 100.0, "1": 62.1, "2": 63.2, "3": 63.2, "4": 63.2}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Mayo": {"0": 76.4, "1": 76.7, "2": 72.8, "3": 81.6, "4": null, "5": 75.2, "6": 72.2, "7": 69.8}, "Julio": {"0": null, "1": 83.0, "2": null, "3": null, "4": 100.0, "5": null}, "Agosto": {"0": 68.4, "1": null, "2": 72.8, "3": 68.3, "4": 71.7}, "Septiembre": {"0": null, "1": 73.0, "2": 66.5, "3": 67.5}, "Octubre": {"0": null, "1": 73.6, "2": 71.3}, "Noviembre": {"0": 66.8, "1": 64.5}, "Diciembre": {"0": 82.0}}, "size": {"Mayo": 20, "Julio": 13, "Agosto": 174, "Septiembre": 64, "Octubre": 11, "Noviembre": 4, "Diciembre": 3}}, "Lynko": {"retention": {"Marzo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 66.7, "6": 66.7, "7": 66.7, "8": 66.7, "9": 33.3}, "Diciembre": {"0": 100.0}}, "score": {"Marzo": {"0": 61.7, "1": 62.7, "2": 62.3, "3": 61.3, "4": 44.7, "5": 56.1, "6": null, "7": 56.0, "8": 56.5, "9": 56.0}, "Diciembre": {"0": null}}, "size": {"Marzo": 3, "Diciembre": 1}}, "NUEVO MEX": {"retention": {"Julio": {"0": 100.0, "1": 95.5, "2": 77.3, "3": 77.3, "4": 77.3, "5": 59.1}, "Agosto": {"0": 100.0, "1": 52.5, "2": 51.2, "3": 51.2, "4": 48.8}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}}, "score": {"Julio": {"0": null, "1": 63.3, "2": null, "3": 65.5, "4": 65.7, "5": 64.0}, "Agosto": {"0": 73.0, "1": null, "2": 66.3, "3": 67.7, "4": 69.1}, "Septiembre": {"0": null, "1": null, "2": null, "3": null}}, "size": {"Julio": 22, "Agosto": 80, "Septiembre": 1}}, "Qualtia": {"retention": {"Febrero": {"0": 100.0, "1": 77.3, "2": 72.7, "3": 54.5, "4": 50.0, "5": 50.0, "6": 50.0, "7": 50.0, "8": 45.5, "9": 45.5, "10": 45.5}, "Mayo": {"0": 100.0, "1": 83.3, "2": 83.3, "3": 83.3, "4": 83.3, "5": 50.0, "6": 50.0, "7": 50.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0}, "Agosto": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Febrero": {"0": 73.9, "1": 69.9, "2": 70.5, "3": 68.9, "4": 72.4, "5": 64.6, "6": 68.8, "7": null, "8": 69.0, "9": 67.0, "10": 64.5}, "Mayo": {"0": 73.2, "1": 73.0, "2": 49.3, "3": 64.1, "4": null, "5": 61.0, "6": 64.5, "7": 58.5}, "Julio": {"0": null, "1": 67.8, "2": null, "3": 64.2, "4": 74.0, "5": null}, "Agosto": {"0": 64.0, "1": null, "2": 73.0, "3": 72.0, "4": 64.0}, "Octubre": {"0": 57.6, "1": 60.7, "2": 63.2}, "Noviembre": {"0": 68.5, "1": 66.5}, "Diciembre": {"0": 71.0}}, "size": {"Febrero": 22, "Mayo": 12, "Julio": 1, "Agosto": 1, "Octubre": 9, "Noviembre": 2, "Diciembre": 1}}, "Roll & Bits": {"retention": {"Enero": {"0": 100.0, "1": 97.6, "2": 92.7, "3": 90.2, "4": 90.2, "5": 90.2, "6": 90.2, "7": 90.2, "8": 90.2, "9": 85.4, "10": 82.9, "11": 82.9}, "Febrero": {"0": 100.0, "1": 66.7, "2": 66.7, "3": 66.7, "4": 66.7, "5": 66.7, "6": 66.7, "7": 66.7, "8": 66.7, "9": 66.7, "10": 33.3}, "Marzo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 0.0, "4": 0.0, "5": 0.0, "6": 0.0, "7": 0.0, "8": 0.0, "9": 0.0}, "Abril": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 80.0, "4": 80.0, "5": 80.0, "6": 80.0, "7": 80.0, "8": 80.0}, "Junio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 50.0, "5": 50.0, "6": 50.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0}, "Agosto": {"0": 100.0, "1": 60.0, "2": 60.0, "3": 53.3, "4": 53.3}, "Octubre": {"0": 100.0, "1": 100.0, "2": 87.5}, "Noviembre": {"0": 100.0, "1": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Enero": {"0": 79.9, "1": 85.3, "2": 85.3, "3": 84.5, "4": 80.8, "5": 79.0, "6": 74.1, "7": 73.7, "8": null, "9": 75.6, "10": 74.7, "11": 74.4}, "Febrero": {"0": 86.0, "1": 86.5, "2": 86.5, "3": 84.0, "4": 83.5, "5": 62.4, "6": 76.0, "7": null, "8": 75.0, "9": 71.0, "10": 72.0}, "Marzo": {"0": 82.0, "1": 82.0, "2": 82.0, "3": null, "4": null, "5": null, "6": null, "7": null, "8": null, "9": null}, "Abril": {"0": null, "1": 80.6, "2": 81.4, "3": 74.8, "4": 71.9, "5": null, "6": 72.8, "7": 70.8, "8": 71.8}, "Junio": {"0": null, "1": 68.2, "2": 72.3, "3": null, "4": 72.6, "5": 71.0, "6": 73.0}, "Julio": {"0": 75.4, "1": 81.8, "2": null, "3": null, "4": null, "5": 70.0}, "Agosto": {"0": 70.6, "1": null, "2": 75.4, "3": 71.5, "4": 71.5}, "Octubre": {"0": null, "1": 74.0, "2": 72.5}, "Noviembre": {"0": 67.4, "1": 68.0}, "Diciembre": {"0": 82.0}}, "size": {"Enero": 41, "Febrero": 3, "Marzo": 1, "Abril": 5, "Junio": 2, "Julio": 1, "Agosto": 15, "Octubre": 8, "Noviembre": 7, "Diciembre": 3}}, "TIGSA TRANSPORTS": {"retention": {"Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0}}, "score": {"Julio": {"0": 58.5, "1": 73.8, "2": null, "3": 67.6, "4": 64.3, "5": 71.0}}, "size": {"Julio": 3}}, "TRANSIC": {"retention": {"Abril": {"0": 100.0, "1": 100.0, "2": 95.0, "3": 75.0, "4": 60.0, "5": 60.0, "6": 55.0, "7": 55.0, "8": 55.0}, "Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 50.0, "6": 50.0, "7": 50.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}}, "score": {"Abril": {"0": null, "1": 77.8, "2": 78.2, "3": 70.3, "4": 74.0, "5": null, "6": 73.3, "7": 74.2, "8": 74.0}, "Mayo": {"0": 100.0, "1": 83.0, "2": 74.2, "3": 72.0, "4": null, "5": null, "6": null, "7": null}, "Octubre": {"0": null, "1": 83.0, "2": 84.0}}, "size": {"Abril": 20, "Mayo": 2, "Octubre": 1}}, "TRANSPORTES JULIAN DE OBREGON": {"retention": {"Julio": {"0": 100.0, "1": 99.8, "2": 99.6, "3": 99.6, "4": 99.6, "5": 99.4}}, "score": {"Julio": {"0": null, "1": 67.3, "2": null, "3": 69.4, "4": 67.2, "5": 66.5}}, "size": {"Julio": 533}}, "TRANSPORTES SANCHEZ": {"retention": {"Agosto": {"0": 100.0, "1": 81.8, "2": 63.6, "3": 54.5, "4": 45.5}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}, "Octubre": {"0": 100.0, "1": 100.0, "2": 0.0}, "Diciembre": {"0": 100.0}}, "score": {"Agosto": {"0": 71.1, "1": null, "2": 65.3, "3": 67.0, "4": 63.2}, "Septiembre": {"0": null, "1": null, "2": null, "3": null}, "Octubre": {"0": null, "1": null, "2": null}, "Diciembre": {"0": null}}, "size": {"Agosto": 11, "Septiembre": 1, "Octubre": 1, "Diciembre": 2}}, "Tracusa Silao": {"retention": {"Enero": {"0": 100.0, "1": 97.7, "2": 95.3, "3": 95.3, "4": 93.0, "5": 93.0, "6": 79.1, "7": 74.4, "8": 72.1, "9": 69.8, "10": 69.8, "11": 67.4}, "Agosto": {"0": 100.0, "1": 100.0, "2": 83.3, "3": 83.3, "4": 83.3}, "Septiembre": {"0": 100.0, "1": 88.9, "2": 88.9, "3": 72.2}, "Diciembre": {"0": 100.0}}, "score": {"Enero": {"0": 71.3, "1": 71.7, "2": 71.9, "3": 71.3, "4": 70.4, "5": 71.7, "6": 70.2, "7": 70.3, "8": null, "9": 69.0, "10": 69.7, "11": 67.1}, "Agosto": {"0": 70.0, "1": null, "2": 79.0, "3": 79.0, "4": 82.2}, "Septiembre": {"0": null, "1": 66.2, "2": 67.0, "3": 64.4}, "Diciembre": {"0": 76.0}}, "size": {"Enero": 43, "Agosto": 6, "Septiembre": 18, "Diciembre": 1}}, "Transportes Aleman Estrella": {"retention": {"Enero": {"0": 100.0, "1": 96.7, "2": 93.3, "3": 93.3, "4": 93.3, "5": 90.0, "6": 86.7, "7": 86.7, "8": 83.3, "9": 80.0, "10": 80.0, "11": 80.0}, "Febrero": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0, "7": 100.0, "8": 100.0, "9": 100.0, "10": 50.0}, "Abril": {"0": 100.0, "1": 83.3, "2": 83.3, "3": 66.7, "4": 66.7, "5": 50.0, "6": 50.0, "7": 50.0, "8": 50.0}, "Junio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0}, "Septiembre": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0}, "Diciembre": {"0": 100.0}}, "score": {"Enero": {"0": 77.0, "1": 78.0, "2": 77.6, "3": 75.7, "4": 75.9, "5": 77.1, "6": 72.0, "7": 74.4, "8": null, "9": 73.0, "10": 71.1, "11": 72.3}, "Febrero": {"0": 74.0, "1": 73.0, "2": 72.5, "3": 73.5, "4": 71.5, "5": 68.2, "6": 70.2, "7": null, "8": 71.7, "9": 69.0, "10": 69.0}, "Abril": {"0": 81.0, "1": 84.6, "2": 85.6, "3": 84.7, "4": 83.5, "5": null, "6": 84.5, "7": 80.7, "8": 84.0}, "Junio": {"0": null, "1": 83.0, "2": 84.0, "3": null, "4": 84.0, "5": 81.0, "6": 81.0}, "Septiembre": {"0": null, "1": 65.9, "2": 61.5, "3": 65.5}, "Diciembre": {"0": 83.0}}, "size": {"Enero": 30, "Febrero": 2, "Abril": 6, "Junio": 2, "Septiembre": 2, "Diciembre": 1}}, "Transportes Geos": {"retention": {"Octubre": {"0": 100.0, "1": 100.0, "2": 100.0}, "Noviembre": {"0": 100.0, "1": 100.0}}, "score": {"Octubre": {"0": null, "1": 72.8, "2": 71.8}, "Noviembre": {"0": 70.2, "1": 63.0}}, "size": {"Octubre": 54, "Noviembre": 9}}, "Vortex Cargo": {"retention": {"Abril": {"0": 100.0, "1": 83.3, "2": 83.3, "3": 83.3, "4": 83.3, "5": 83.3, "6": 66.7, "7": 66.7, "8": 66.7}, "Mayo": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0, "6": 100.0, "7": 100.0}, "Julio": {"0": 100.0, "1": 100.0, "2": 100.0, "3": 100.0, "4": 100.0, "5": 100.0}}, "score": {"Abril": {"0": 58.0, "1": 68.8, "2": 59.4, "3": 59.2, "4": 56.6, "5": null, "6": 58.6, "7": 56.3, "8": 54.0}, "Mayo": {"0": null, "1": 67.4, "2": 57.6, "3": 59.8, "4": null, "5": 62.0, "6": 60.5, "7": 60.0}, "Julio": {"0": null, "1": 67.2, "2": null, "3": 69.3, "4": 63.0, "5": 57.0}}, "size": {"Abril": 6, "Mayo": 2, "Julio": 1}}};   // company cohort:   {empresa:{retention,score,size}}
+
+const MONTHS  = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+const MFULL   = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+const PREMIO_UNICOS = [26,22,37,49,44,52,103,129,98,119,182,168];
+
+// ── CHART DEFAULTS ────────────────────────────────────────────
+Chart.defaults.color = '#5a5a8a';
+Chart.defaults.borderColor = '#1c1c38';
+Chart.defaults.font.family = "'Outfit', sans-serif";
+const BASE = {
+  responsive:true, maintainAspectRatio:true,
+  plugins:{
+    legend:{display:false},
+    tooltip:{backgroundColor:'#10101e',borderColor:'#242448',borderWidth:1,
+             titleColor:'#eeeef8',bodyColor:'#8888b0',padding:12,cornerRadius:8}
+  },
+  scales:{
+    x:{grid:{color:'rgba(28,28,56,.9)'},ticks:{font:{size:11}}},
+    y:{grid:{color:'rgba(28,28,56,.9)'},ticks:{font:{size:11}}}
+  }
+};
+const WLEG = {...BASE, plugins:{...BASE.plugins,
+  legend:{display:true,position:'top',labels:{boxWidth:8,boxHeight:8,color:'#8888b0',font:{size:11},padding:14}}
+}};
+
+const actIdx    = MS.map((d,i) => d.n_total>0?i:-1).filter(i=>i>=0);
+const actLabels = actIdx.map(i=>MONTHS[i]);
+const retIdx    = actIdx.filter(i=>MS[i].retention_all!==null);
+
+// ── COHORT COLORS ─────────────────────────────────────────────
+const COHORT_COLORS = [
+  '#00e5a0','#00c8ff','#ffc043','#ff5b7a','#b08aff','#7c6af7',
+  '#ff9f43','#54a0ff','#5f27cd','#01abc2','#ee5a24','#c8d6e5'
+];
+
+// ── HELPERS ───────────────────────────────────────────────────
+function makeLegend(containerId, labels, colors) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  labels.forEach((lbl,i) => {
+    el.innerHTML += `<div class="li"><div class="dot" style="background:${colors[i%colors.length]}"></div>${lbl}</div>`;
+  });
+}
+
+function buildCohortCharts(retData, scData, sizeData, retCanvasId, scCanvasId, retLegId, scLegId, existingCharts) {
+  // retData: {mes: {offset: pct}}, scData: {mes: {offset: avg}}, sizeData: {mes: n}
+  const cohortMes = MFULL.filter(m => sizeData[m] && sizeData[m] > 0);
+  const maxOffset = 11;
+
+  // Build datasets for retention
+  const retDatasets = cohortMes.map((mes, i) => {
+    const data = [];
+    for (let o = 0; o <= maxOffset; o++) {
+      data.push(retData[mes] && retData[mes][o] != null ? retData[mes][o] : null);
+    }
+    return {
+      label: `${MONTHS[MFULL.indexOf(mes)]} (n=${sizeData[mes]})`,
+      data, borderColor: COHORT_COLORS[i % COHORT_COLORS.length],
+      backgroundColor: 'transparent',
+      pointBackgroundColor: COHORT_COLORS[i % COHORT_COLORS.length],
+      pointRadius: 4, tension: 0.3, spanGaps: false,
+      borderWidth: 2
+    };
+  });
+
+  const scDatasets = cohortMes.map((mes, i) => {
+    const data = [];
+    for (let o = 0; o <= maxOffset; o++) {
+      data.push(scData[mes] && scData[mes][o] != null ? scData[mes][o] : null);
+    }
+    return {
+      label: `${MONTHS[MFULL.indexOf(mes)]} (n=${sizeData[mes]})`,
+      data, borderColor: COHORT_COLORS[i % COHORT_COLORS.length],
+      backgroundColor: 'transparent',
+      pointBackgroundColor: COHORT_COLORS[i % COHORT_COLORS.length],
+      pointRadius: 4, tension: 0.3, spanGaps: false,
+      borderWidth: 2
+    };
+  });
+
+  const offsetLabels = Array.from({length: maxOffset+1}, (_,i) => `M+${i}`);
+  const legendLabels = cohortMes.map((mes, i) => `${MONTHS[MFULL.indexOf(mes)]} n=${sizeData[mes]}`);
+
+  if (existingCharts.ret) existingCharts.ret.destroy();
+  existingCharts.ret = new Chart(document.getElementById(retCanvasId), {
+    type: 'line',
+    data: { labels: offsetLabels, datasets: retDatasets },
+    options: { ...WLEG, scales: { ...WLEG.scales,
+      y: { ...WLEG.scales.y, min: 0, max: 110, ticks: { callback: v => v+'%' } }
+    }}
+  });
+
+  if (existingCharts.sc) existingCharts.sc.destroy();
+  existingCharts.sc = new Chart(document.getElementById(scCanvasId), {
+    type: 'line',
+    data: { labels: offsetLabels, datasets: scDatasets },
+    options: { ...WLEG, scales: { ...WLEG.scales, y: { ...WLEG.scales.y, min: 50, max: 85 } } }
+  });
+
+  makeLegend(retLegId, legendLabels, COHORT_COLORS);
+  makeLegend(scLegId,  legendLabels, COHORT_COLORS);
+}
+
+function buildCohortHeatmap(tableId, retData, sizeData) {
+  const tbl = document.getElementById(tableId);
+  tbl.innerHTML = '';
+  const cohortMes = MFULL.filter(m => sizeData[m] && sizeData[m] > 0);
+  const maxOffset = Math.max(...cohortMes.map(m => Object.keys(retData[m]||{}).length));
+
+  const thead = document.createElement('thead');
+  thead.innerHTML = '<tr><th>Cohort</th><th>n</th>' +
+    Array.from({length:maxOffset},(_,i) => `<th>M+${i}</th>`).join('') + '</tr>';
+  tbl.appendChild(thead);
+
+  const tbody = document.createElement('tbody');
+  cohortMes.forEach(mes => {
+    const row = document.createElement('tr');
+    let cells = `<td>${MONTHS[MFULL.indexOf(mes)]}</td><td>${sizeData[mes]}</td>`;
+    for (let o = 0; o < maxOffset; o++) {
+      const v = retData[mes] && retData[mes][o] != null ? retData[mes][o] : null;
+      if (v == null) {
+        cells += '<td><span class="hcl" style="background:rgba(255,255,255,.02);color:#2a2a4a">—</span></td>';
+      } else {
+        const pct = v / 100;
+        const r = pct < 0.5 ? 255 : Math.round(255*(1-(pct-0.5)*2));
+        const g = pct > 0.5 ? 255 : Math.round(255*pct*2);
+        cells += `<td><span class="hcl" style="background:rgba(${r},${g},0,.2);color:rgb(${r},${g},0)">${v}%</span></td>`;
+      }
+    }
+    row.innerHTML = cells;
+    tbody.appendChild(row);
+  });
+  tbl.appendChild(tbody);
+}
+
+// ── BUILD GLOBAL COHORT CHARTS ────────────────────────────────
+const globalCh = {};
+buildCohortCharts(GR, GS, CSZ, 'cCohortRet', 'cCohortSc', 'cohortRetLeg', 'cohortScLeg', globalCh);
+buildCohortHeatmap('cohortHeatRet', GR, CSZ);
+
+// ── SCORE HEATMAP ─────────────────────────────────────────────
+function buildCohortHeatmapScore(tableId, scData, sizeData) {
+  const tbl = document.getElementById(tableId);
+  if (!tbl) return;
+  tbl.innerHTML = '';
+  const cohortMes = MFULL.filter(m => sizeData[m] && sizeData[m] > 0);
+  const maxOffset = Math.max(...cohortMes.map(m => Object.keys(scData[m] || {}).length));
+  if (maxOffset <= 0) return;
+  const thead = document.createElement('thead');
+  thead.innerHTML = '<tr><th>Cohort</th><th>n</th>' +
+    Array.from({length: maxOffset}, (_,i) => `<th>M+${i}</th>`).join('') + '</tr>';
+  tbl.appendChild(thead);
+  const tbody = document.createElement('tbody');
+  cohortMes.forEach(mes => {
+    const row = document.createElement('tr');
+    let cells = `<td>${MONTHS[MFULL.indexOf(mes)]}</td><td>${sizeData[mes]}</td>`;
+    for (let o = 0; o < maxOffset; o++) {
+      const v = scData[mes] && scData[mes][o] != null ? scData[mes][o] : null;
+      if (v == null) {
+        cells += '<td><span class="hcl" style="background:rgba(255,255,255,.02);color:#2a2a4a">—</span></td>';
+      } else {
+        const pct = Math.max(0, Math.min(1, (v - 50) / 35));
+        const r = pct < 0.5 ? 255 : Math.round(255*(1-(pct-0.5)*2));
+        const g = pct > 0.5 ? 255 : Math.round(255*pct*2);
+        cells += `<td><span class="hcl" style="background:rgba(${r},${g},0,.22);color:rgb(${r},${g},0)">${v.toFixed(1)}</span></td>`;
+      }
+    }
+    row.innerHTML = cells;
+    tbody.appendChild(row);
+  });
+  tbl.appendChild(tbody);
+}
+
+buildCohortHeatmapScore('cohortHeatScore', GS, CSZ);
+
+// ── SCORE CHARTS ──────────────────────────────────────────────
+new Chart(document.getElementById('cScorePvNP'), {
+  type:'line', data:{labels:actLabels, datasets:[
+    {label:'Con Premio', data:actIdx.map(i=>MS[i].avg_score_premio),
+     borderColor:'#00e5a0',backgroundColor:'rgba(0,229,160,.08)',
+     pointBackgroundColor:'#00e5a0',pointRadius:5,tension:.35,fill:false,spanGaps:true},
+    {label:'Sin Premio', data:actIdx.map(i=>MS[i].avg_score_no_premio),
+     borderColor:'#7c6af7',backgroundColor:'rgba(124,106,247,.08)',
+     pointBackgroundColor:'#7c6af7',pointRadius:5,tension:.35,fill:false},
+  ]}, options:{...WLEG, scales:{...WLEG.scales, y:{...WLEG.scales.y,min:60,max:85}}}
+});
+new Chart(document.getElementById('cEverNever'), {
+  type:'line', data:{labels:actLabels, datasets:[
+    {label:'Alguna vez',data:actIdx.map(i=>MS[i].avg_score_ever),
+     borderColor:'#ffc043',backgroundColor:'rgba(255,192,67,.1)',
+     pointBackgroundColor:'#ffc043',pointRadius:5,tension:.35,fill:true,spanGaps:true},
+    {label:'Nunca',data:actIdx.map(i=>MS[i].avg_score_never),
+     borderColor:'#ff5b7a',backgroundColor:'rgba(255,91,122,.05)',
+     pointBackgroundColor:'#ff5b7a',pointRadius:5,tension:.35,fill:true,spanGaps:true},
+  ]}, options:{...WLEG, scales:{...WLEG.scales, y:{...WLEG.scales.y,min:58,max:83}}}
+});
+new Chart(document.getElementById('cGap'), {
+  type:'bar', data:{labels:actLabels, datasets:[{
+    label:'Diferencia pts',
+    data:actIdx.map(i=>{const s=MS[i];return s.avg_score_premio&&s.avg_score_no_premio?+(s.avg_score_premio-s.avg_score_no_premio).toFixed(1):null}),
+    backgroundColor:actIdx.map(i=>{const s=MS[i];const g=s.avg_score_premio&&s.avg_score_no_premio?s.avg_score_premio-s.avg_score_no_premio:0;return g>=0?'rgba(0,229,160,.65)':'rgba(255,91,122,.65)'}),
+    borderRadius:5,spanGaps:true
+  }]}, options:{...BASE,scales:{...BASE.scales,y:{...BASE.scales.y,ticks:{callback:v=>(v>0?'+':'')+v}}}}
+});
+new Chart(document.getElementById('cVolume'), {
+  type:'bar', data:{labels:actLabels, datasets:[
+    {label:'Total',data:actIdx.map(i=>MS[i].n_total),backgroundColor:'rgba(176,138,255,.25)',borderColor:'#b08aff',borderWidth:1,borderRadius:3},
+    {label:'Con Premio',data:PREMIO_UNICOS,backgroundColor:'rgba(0,229,160,.6)',borderColor:'#00e5a0',borderWidth:1,borderRadius:3},
+  ]}, options:WLEG
+});
+
+// ── RETENCIÓN ─────────────────────────────────────────────────
+new Chart(document.getElementById('cRet'), {
+  type:'bar', data:{labels:retIdx.map(i=>MONTHS[i]), datasets:[
+    {label:'Con Premio',data:retIdx.map(i=>MS[i].retention_premio),backgroundColor:'rgba(0,229,160,.7)',borderColor:'#00e5a0',borderWidth:1,borderRadius:4},
+    {label:'Sin Premio',data:retIdx.map(i=>MS[i].retention_no_premio),backgroundColor:'rgba(124,106,247,.5)',borderColor:'#7c6af7',borderWidth:1,borderRadius:4},
+    {label:'Todos',data:retIdx.map(i=>MS[i].retention_all),type:'line',borderColor:'#00c8ff',backgroundColor:'transparent',pointBackgroundColor:'#00c8ff',pointRadius:4,tension:.3},
+  ]}, options:{...WLEG,scales:{...WLEG.scales,y:{...WLEG.scales.y,min:0,max:110,ticks:{callback:v=>v+'%'}}}}
+});
+new Chart(document.getElementById('cRetGap'), {
+  type:'bar', data:{labels:retIdx.map(i=>MONTHS[i]), datasets:[{
+    label:'Diferencia retención (pp)',
+    data:retIdx.map(i=>{const s=MS[i];return s.retention_premio&&s.retention_no_premio?+(s.retention_premio-s.retention_no_premio).toFixed(1):null}),
+    backgroundColor:'rgba(0,229,160,.65)',borderColor:'#00e5a0',borderRadius:5
+  }]}, options:{...BASE,scales:{...BASE.scales,y:{...BASE.scales.y,ticks:{callback:v=>'+'+v+' pp'}}}}
+});
+
+// ── EMPRESA SELECTOR ─────────────────────────────────────────
+let empSC=null, empVC=null, empCohortCh={};
+function buildChips(){
+  const g=document.getElementById('chipGrid');
+  TC.forEach(c=>{
+    const el=document.createElement('div');
+    el.className='chip'; el.textContent=c;
+    el.onclick=()=>selectCompany(c);
+    g.appendChild(el);
+  });
+}
+function selectCompany(name){
+  document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c.textContent===name));
+  ['empTitle','empCohortTitle'].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=name;});
+  
+  // Score & Volume charts
+  const data=(CM[name]||[]);
+  const active=data.filter(d=>d.n>0);
+  const labs=active.map(d=>MONTHS[MFULL.indexOf(d.mes)]);
+  if(empSC) empSC.destroy();
+  empSC=new Chart(document.getElementById('cEmpScore'),{
+    type:'line', data:{labels:labs, datasets:[
+      {label:'Con Premio',data:active.map(d=>d.avg_score_premio),borderColor:'#00e5a0',pointBackgroundColor:'#00e5a0',pointRadius:5,tension:.3,spanGaps:true},
+      {label:'Sin Premio',data:active.map(d=>d.avg_score_no_premio),borderColor:'#7c6af7',pointBackgroundColor:'#7c6af7',pointRadius:5,tension:.3,spanGaps:true},
+      {label:'Total',data:active.map(d=>d.avg_score),borderColor:'#00c8ff',borderDash:[4,4],pointRadius:3,tension:.3,spanGaps:true},
+    ]}, options:{...WLEG,scales:{...WLEG.scales,y:{...WLEG.scales.y,min:50}}}
+  });
+  if(empVC) empVC.destroy();
+  empVC=new Chart(document.getElementById('cEmpVol'),{
+    type:'bar', data:{labels:labs, datasets:[
+      {label:'Total',data:active.map(d=>d.n),backgroundColor:'rgba(176,138,255,.25)',borderColor:'#b08aff',borderWidth:1,borderRadius:3},
+      {label:'Con Premio',data:active.map(d=>d.n_premio),backgroundColor:'rgba(0,229,160,.6)',borderColor:'#00e5a0',borderWidth:1,borderRadius:3},
+    ]}, options:WLEG
+  });
+
+  // Cohort charts per company
+  const ec = CC[name];
+  if (ec) {
+    buildCohortCharts(ec.retention, ec.score, ec.size,
+      'cEmpCohortRet','cEmpCohortSc','empCohortRetLeg','empCohortScLeg', empCohortCh);
+    buildCohortHeatmap('empCohortHeat', ec.retention, ec.size);
+    buildCohortHeatmapScore('empCohortHeatScore', ec.score, ec.size);
+  }
+}
+buildChips();
+selectCompany('Esgari');
+
+// ── HEATMAP ───────────────────────────────────────────────────
+(function buildHeatmap(){
+  const tbl=document.getElementById('heatmapTbl');
+  const thead=document.createElement('thead');
+  thead.innerHTML='<tr><th>Empresa</th>'+MONTHS.map(m=>`<th>${m}</th>`).join('')+'</tr>';
+  tbl.appendChild(thead);
+  const tbody=document.createElement('tbody');
+  TC.forEach(emp=>{
+    const row=document.createElement('tr');
+    let cells=`<td title="${emp}">${emp.length>24?emp.slice(0,22)+'…':emp}</td>`;
+    MFULL.forEach(mes=>{
+      const d=(CM[emp]||[]).find(x=>x.mes===mes);
+      if(!d||!d.n||!d.avg_score){cells+='<td><span class="hcl" style="background:rgba(255,255,255,.02);color:#2a2a4a">—</span></td>';return;}
+      const pct=Math.max(0,Math.min(1,(d.avg_score-50)/35));
+      const r=pct<0.5?255:Math.round(255*(1-(pct-0.5)*2));
+      const g=pct>0.5?255:Math.round(255*pct*2);
+      cells+=`<td><span class="hcl" style="background:rgba(${r},${g},0,.18);color:rgb(${r},${g},0)">${d.avg_score.toFixed(0)}</span></td>`;
+    });
+    row.innerHTML=cells; tbody.appendChild(row);
+  });
+  tbl.appendChild(tbody);
+})();
+
+// Premio bar horizontal
+const pt=TC.map(e=>({e,v:(CM[e]||[]).reduce((s,d)=>s+(d.n_premio||0),0)})).sort((a,b)=>b.v-a.v);
+new Chart(document.getElementById('cPremioBar'),{
+  type:'bar',
+  data:{labels:pt.map(x=>x.e.length>20?x.e.slice(0,18)+'…':x.e),
+        datasets:[{label:'Conductores únicos con premio',data:pt.map(x=>x.v),
+                   backgroundColor:pt.map((_,i)=>`hsla(${160+i*4},75%,55%,.65)`),borderRadius:4}]},
+  options:{...BASE,indexAxis:'y',scales:{x:{...BASE.scales.x,ticks:{font:{size:10}}},y:{...BASE.scales.y,ticks:{font:{size:10}}}}}
+});
+
+// ── TIMELINE ─────────────────────────────────────────────────
+(function buildTimeline(){
+  const el=document.getElementById('timelineEl');
+  MS.forEach((d,i)=>{
+    const pi=actIdx.indexOf(i);
+    const prev=pi>0?MS[actIdx[pi-1]]:null;
+    const score=d.avg_score_all;
+    let delta=null;
+    if(prev&&prev.avg_score_all&&score) delta=((score-prev.avg_score_all)/prev.avg_score_all*100).toFixed(1);
+    const pct=score?Math.max(0,Math.min(1,(score-60)/20)):.5;
+    const r=pct<0.5?255:Math.round(255*(1-(pct-0.5)*2));
+    const g=pct>0.5?255:Math.round(255*pct*2);
+    const col=score?`rgb(${r},${g},0)`:'#2a2a4a';
+    const m=document.createElement('div'); m.className='tm';
+    m.innerHTML=`
+      ${i<11?'<div class="tln"></div>':''}
+      <div class="tn" style="border-color:${col};color:${col}" title="${MFULL[i]}: score=${score||'—'} | premios=${PREMIO_UNICOS[i]}">
+        ${PREMIO_UNICOS[i]>0?'🏆':score?'●':'○'}
+      </div>
+      <div class="tlb">${MONTHS[i]}</div>
+      <div class="tsc" style="color:${col}">${score||'—'}</div>
+      ${delta!==null?`<div class="tdt ${parseFloat(delta)>=0?'dp':'dn'}">${parseFloat(delta)>=0?'+':''}${delta}%</div>`:'<div style="font-size:10px;color:transparent">—</div>'}
+    `;
+    el.appendChild(m);
+  });
+})();
+
+new Chart(document.getElementById('cPremioMes'),{
+  type:'bar',data:{labels:MONTHS,datasets:[{label:'Conductores únicos con premio',data:PREMIO_UNICOS,
+    backgroundColor:PREMIO_UNICOS.map(v=>{const p=v/182;return`rgba(0,${Math.round(140+p*89)},${Math.round(160-p*60)},.75)`}),borderRadius:5}]},
+  options:BASE
+});
+
+const momL=[],momP=[],momNP=[];
+for(let k=1;k<actIdx.length;k++){
+  const c=MS[actIdx[k]],p=MS[actIdx[k-1]];
+  momL.push(MONTHS[actIdx[k]]);
+  momP.push(c.avg_score_premio&&p.avg_score_premio?+((c.avg_score_premio-p.avg_score_premio)/p.avg_score_premio*100).toFixed(1):null);
+  momNP.push(c.avg_score_no_premio&&p.avg_score_no_premio?+((c.avg_score_no_premio-p.avg_score_no_premio)/p.avg_score_no_premio*100).toFixed(1):null);
+}
+new Chart(document.getElementById('cMoM'),{
+  type:'bar',data:{labels:momL,datasets:[
+    {label:'Con Premio',data:momP,backgroundColor:'rgba(0,229,160,.6)',borderColor:'#00e5a0',borderWidth:1,borderRadius:4},
+    {label:'Sin Premio',data:momNP,backgroundColor:'rgba(124,106,247,.5)',borderColor:'#7c6af7',borderWidth:1,borderRadius:4},
+  ]},options:{...WLEG,scales:{...WLEG.scales,y:{...WLEG.scales.y,ticks:{callback:v=>(v>0?'+':'')+v+'%'}}}}
+});
+
+// ── TABS & STABS ──────────────────────────────────────────────
+function tab(id){
+  const ids=['cohort','retencion','empresas','heatmap','timeline'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('on',ids[i]===id));
+  document.querySelectorAll('.tab-pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById('pane-'+id).classList.add('on');
+}
+function stab(prefix,id){
+  const pane=document.getElementById('pane-'+prefix)||document.getElementById('pane-cohort');
+  pane.querySelectorAll('.stab-btn').forEach(b=>b.classList.toggle('on',b.getAttribute('onclick').includes("'"+id+"'")));
+  pane.querySelectorAll('.stab-pane').forEach(p=>p.classList.remove('on'));
+  document.getElementById(prefix+'-'+id).classList.add('on');
+}
+</script>
+</body>
+</html>
